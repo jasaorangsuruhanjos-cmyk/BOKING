@@ -329,19 +329,19 @@ jobs:
           print("Firebase Android config and Google Services Gradle plugin installed.")
           PY
 
-      - name: Set JOS Android version for Chat Admin bridge fix
+      - name: Set JOS Android version for Firebase push notifications
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           p=Path("android/app/build.gradle")
           s=p.read_text()
-          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 15', s, count=1)
-          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.5'", s, count=1)
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 16', s, count=1)
+          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.6'", s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f"Expected one versionCode and versionName; found {n1}, {n2}")
           p.write_text(s)
-          print("JOS APK version set to 1.1.5 (versionCode 15)")
+          print("JOS APK version set to 1.1.6 (versionCode 16)")
           PY
 
       - name: Install the approved 3D JOS logo as the single native splash
