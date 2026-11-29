@@ -2454,6 +2454,7 @@ async function josLoadCustomerOrders(){
   const payment=paymentByOrder.get(String(o.id));
   const ps=String(payment?.status_pembayaran||o.payment_status||'unpaid').toLowerCase();
   const orderStatus=String(o.status||'').toLowerCase();
+  const isDone=orderStatus==='selesai';
   const cancelled=orderStatus.includes('batal')||orderStatus.includes('cancel');
   const awaitingCustomer=orderStatus.includes('menunggu konfirmasi pelanggan');
   const verified=ps==='diterima'||ps==='paid'||orderStatus.includes('pembayaran dikonfirmasi')||orderStatus.includes('mitra dalam perjalanan')||orderStatus.includes('menuju lokasi')||orderStatus.includes('perjalanan')||orderStatus.includes('pengerjaan')||awaitingCustomer||orderStatus==='selesai';
@@ -2496,7 +2497,6 @@ async function josLoadCustomerOrders(){
    return `<li class="${done?'done':active?'done current':''}"><span class="step-dot">${done?'✓':active?'●':i+1}</span><div class="order-step-content"><span>${label}</span>${extra}</div></li>`;
   }).join('');
   const timeline=cancelled?'<div class="order-cancelled">✕ Pesanan dibatalkan</div>':`<ol class="order-steps">${labels}</ol>`;
-  const isDone=orderStatus==='selesai';
   const summaryStatus=awaitingCustomer?'Menunggu konfirmasi pelanggan':orderStatus.includes('proses pengerjaan')||orderStatus.includes('pengerjaan berlangsung')?'Pengerjaan berlangsung':orderStatus.includes('perjalanan')||orderStatus.includes('menuju lokasi')?'Mitra dalam perjalanan':verified?'Pembayaran telah terverifikasi':awaitingAdmin?'Menunggu konfirmasi admin':hasMitra?'Menunggu pembayaran':safe(o.status||'Pesanan diterima');
   const summary=isDone?`<div class="customer-done-summary"><span class="customer-done-check" aria-label="Selesai">✓</span><span class="customer-done-code">${safe(o.kode_order||'-')}</span><strong>${safe(o.nama_layanan||'Pesanan JOS')}</strong><span class="customer-done-status">Selesai</span></div>`:`<strong>${safe(o.nama_layanan||'Pesanan JOS')}</strong><br><span class="order-track-status">${summaryStatus}</span><small class="customer-order-code">Kode booking: ${safe(o.kode_order)}</small>`;
   const customerConfirmHtml=awaitingCustomer?`<div class="jos-customer-confirm"><b>🎉 Pekerjaan telah diselesaikan Mitra JOS.</b><p>Silakan periksa foto bukti pekerjaan. Jika pekerjaan sudah sesuai, konfirmasikan penyelesaiannya.</p><button type="button" onclick="josConfirmOrderCompletion('${safe(o.id)}',this)">Konfirmasi pekerjaan selesai</button><small id="jos-confirm-msg-${safe(o.id)}">Pesanan belum ditutup sampai Anda melakukan konfirmasi.</small></div>`:'';
