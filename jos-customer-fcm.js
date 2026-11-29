@@ -4,7 +4,7 @@
   if (window.__josCustomerFcmInit) return;
   window.__josCustomerFcmInit = true;
   const APP_ID = 'id.jos.pelanggan';
-  let activeUser = null, plugin = null, listenersReady = false, registering = false;
+  let activeUser = null, plugin = null, listenersReady = false, registering = false, initialized = false;
   function log(message, error) { console[error ? 'warn' : 'info']('[JOS FCM pelanggan]', message, error || ''); }
   function getPlugin() {
     return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications
@@ -41,6 +41,11 @@
     activeUser = user; registering = true;
     try {
       await setupListeners();
+      if (plugin.createChannel) await plugin.createChannel({
+        id:'jos_customer_updates_v1', name:'Notifikasi JOS',
+        description:'Notifikasi pesanan dan pesan dari mitra JOS',
+        importance:5, visibility:1, sound:'default', vibration:true
+      });
       let permission = await plugin.checkPermissions();
       if (!permission || permission.receive !== 'granted') permission = await plugin.requestPermissions();
       if (!permission || permission.receive !== 'granted') { log('Izin notifikasi belum diberikan.'); return; }
@@ -49,8 +54,10 @@
     finally { registering = false; }
   }
   function initWhenReady() {
+    if (initialized) return true;
     const db = window.josDb;
     if (!db || !db.auth || !getPlugin()) return false;
+    initialized = true;
     setupListeners().catch(error => log('Gagal memasang listener.', error));
     db.auth.getSession().then(({data}) => {
       const session = data && data.session;
