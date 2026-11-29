@@ -3,6 +3,22 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"/>
+<script id="jos-standalone-password-recovery-redirect">
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var h=location.hash.replace(/^#/,'');
+    var hp=new URLSearchParams(h);
+    var pending=Number(localStorage.getItem('jos_customer_password_recovery_pending')||0);
+    var isRecovery=q.get('jos_recovery')==='1' ||
+      h==='reset-password' || hp.get('type')==='recovery' ||
+      hp.has('access_token') || (q.has('code') && pending>0 && Date.now()-pending<3600000);
+    if(isRecovery && !/\/reset-password\.html$/.test(location.pathname)){
+      location.replace('/reset-password.html'+location.search+location.hash);
+    }
+  }catch(_){}
+})();
+</script>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <link rel="icon" type="image/png" sizes="192x192" href="jos-icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="jos-icon-192.png">
@@ -1773,6 +1789,21 @@ async function josHandleNativeGoogleCallback(rawUrl){
  try{
   const callback=new URL(rawUrl);
   if(callback.protocol!=='josapp:'||callback.hostname!=='auth'||callback.pathname!=='/callback')return;
+  if(callback.searchParams.get('return')==='account'){
+   try{await window.Capacitor?.Plugins?.Browser?.close();}catch(_){}
+   try{await josDb.auth.signOut({scope:'local'});}catch(_){}
+   history.replaceState(null,'',location.pathname+'#akun');
+   document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
+   josEl('josPortalCustomer')?.classList.add('open');
+   document.querySelectorAll('.bottom .nav').forEach(btn=>btn.classList.toggle('active',btn.dataset.nav==='Akun'));
+   if(typeof setJosPageStatus==='function')setJosPageStatus('Akun');
+   josPortalTab('customer');
+   josEl('josCustomerAuthBox')?.classList.remove('hidden');
+   josEl('josCustomerRecoveryBox')?.classList.add('hidden');
+   josEl('josCustomerProfileBox')?.classList.add('hidden');
+   window.scrollTo({top:0,behavior:'instant'});
+   return;
+  }
   const code=callback.searchParams.get('code');
   if(!code)throw Error(callback.searchParams.get('error_description')||'Kode login Google tidak ditemukan.');
   const {data,error}=await josDb.auth.exchangeCodeForSession(code);
@@ -1797,6 +1828,20 @@ async function josHandleNativeGoogleCallback(rawUrl){
   josEl('josCustomerGoogleLogin').disabled=false;
  }
 }
+(function josHandleWebsiteAccountReturn(){
+ const params=new URLSearchParams(location.search);
+ if(params.get('open_account')!=='1')return;
+ history.replaceState(null,'',location.pathname+'#akun');
+ document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
+ josEl('josPortalCustomer')?.classList.add('open');
+ document.querySelectorAll('.bottom .nav').forEach(btn=>btn.classList.toggle('active',btn.dataset.nav==='Akun'));
+ if(typeof setJosPageStatus==='function')setJosPageStatus('Akun');
+ josPortalTab('customer');
+ josEl('josCustomerAuthBox')?.classList.remove('hidden');
+ josEl('josCustomerRecoveryBox')?.classList.add('hidden');
+ josEl('josCustomerProfileBox')?.classList.add('hidden');
+ window.scrollTo({top:0,behavior:'instant'});
+})();
 (function josRegisterNativeGoogleCallback(){
  const app=window.Capacitor?.Plugins?.App;
  if(!app?.addListener)return;

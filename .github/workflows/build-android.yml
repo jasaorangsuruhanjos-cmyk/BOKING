@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "reset-password.html"
       - "manifest.json"
       - "service-worker.js"
       - "package.json"
@@ -50,6 +51,7 @@ jobs:
           set -euo pipefail
           mkdir -p www
           cp index.html www/index.html
+          cp reset-password.html www/reset-password.html
           cp order-chat.html www/order-chat.html
           cp chat.html www/chat.html
           cp manifest.json service-worker.js jos-icon-192.png jos-icon-512.png jos-icon-pwa-192-v3.png jos-icon-pwa-512-v3.png jos-splash-screen.webp www/
