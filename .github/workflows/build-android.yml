@@ -8,6 +8,8 @@ on:
       - "index.html"
       - "reset-password.html"
       - "jos-customer-notifications.js"
+      - "jos-customer-fcm.js"
+      - "google-services.json"
       - "manifest.json"
       - "service-worker.js"
       - "package.json"
@@ -54,6 +56,18 @@ jobs:
           cp index.html www/index.html
           cp reset-password.html www/reset-password.html
           cp jos-customer-notifications.js www/jos-customer-notifications.js
+          cp jos-customer-fcm.js www/jos-customer-fcm.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("www/index.html")
+          s=p.read_text()
+          tag='<script src="/jos-customer-fcm.js?v=20261129"></script>'
+          if tag not in s:
+              if "</body>" not in s: raise SystemExit("index.html closing body tag missing")
+              s=s.replace("</body>",tag+"\\n</body>",1)
+          p.write_text(s)
+          print("Customer FCM registration script added to APK bundle.")
+          PY
           cp order-chat.html www/order-chat.html
           cp chat.html www/chat.html
           cp manifest.json service-worker.js jos-icon-192.png jos-icon-512.png jos-icon-pwa-192-v3.png jos-icon-pwa-512-v3.png jos-splash-screen.webp www/
@@ -95,7 +109,8 @@ jobs:
           s=p.read_text()
           permissions=[
               '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
           ]
           for item in permissions:
               if item not in s:
@@ -282,6 +297,37 @@ jobs:
 
       - name: Sync native project
         run: npx cap sync android
+
+
+      - name: Configure Firebase Cloud Messaging for JOS Pelanggan
+        run: |
+          set -euo pipefail
+          test -s google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          cfg=json.loads(Path("google-services.json").read_text())
+          apps=[c.get("client_info",{}).get("android_client_info",{}).get("package_name") for c in cfg.get("client",[])]
+          if cfg.get("project_info",{}).get("project_id") != "jos-booking-online":
+              raise SystemExit("Firebase project does not match JOS production")
+          if "id.jos.pelanggan" not in apps:
+              raise SystemExit("google-services.json does not contain id.jos.pelanggan")
+          Path("android/app/google-services.json").write_text(Path("google-services.json").read_text())
+          root=Path("android/build.gradle")
+          text=root.read_text()
+          classpath="classpath 'com.google.gms:google-services:4.4.2'"
+          if classpath not in text:
+              if "dependencies {" not in text: raise SystemExit("Android root Gradle dependencies block missing")
+              text=text.replace("dependencies {","dependencies {\\n        "+classpath,1)
+              root.write_text(text)
+          app=Path("android/app/build.gradle")
+          text=app.read_text()
+          if "com.google.gms.google-services" not in text:
+              if "plugins {" not in text: raise SystemExit("Android app Gradle plugins block missing")
+              text=text.replace("plugins {","plugins {\\n    id 'com.google.gms.google-services'",1)
+              app.write_text(text)
+          print("Firebase Android config and Google Services Gradle plugin installed.")
+          PY
 
       - name: Set JOS Android version for Chat Admin bridge fix
         run: |

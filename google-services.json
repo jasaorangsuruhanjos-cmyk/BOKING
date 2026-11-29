@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "764656931996",
+    "project_id": "jos-booking-online",
+    "storage_bucket": "jos-booking-online.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:764656931996:android:6d686d83badc50ac398959",
+        "android_client_info": {
+          "package_name": "id.jos.pelanggan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcCKVeDOPgu9tKipbtLv65BjoheHdDQW"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:764656931996:android:5a300c7c33bf6d3a398959",
+        "android_client_info": {
+          "package_name": "id.my.jasaorangsuruhan.mitra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcCKVeDOPgu9tKipbtLv65BjoheHdDQW"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
