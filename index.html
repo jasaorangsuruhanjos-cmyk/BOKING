@@ -1924,18 +1924,25 @@ async function josHandleCustomerPasswordRecovery(){
     if(error)throw error;
     if(!data?.session?.user)throw new Error('Sesi pemulihan tidak ditemukan atau tautan sudah kedaluwarsa. Minta tautan reset password yang baru.');
     try{localStorage.removeItem('jos_customer_password_recovery_pending');}catch(_){}
-    josEl('josCustomerAuthBox')?.classList.add('hidden');
-    josEl('josCustomerRecoveryBox')?.classList.remove('hidden');
     document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
     josEl('josPortalCustomer')?.classList.add('open');
+    // josPortalTab('customer') menampilkan kotak login; jalankan lebih dulu,
+    // lalu sembunyikan login agar hanya formulir reset yang terlihat.
     josPortalTab('customer');
+    josEl('josCustomerAuthBox')?.classList.add('hidden');
+    josEl('josCustomerRecoveryBox')?.classList.remove('hidden');
     if(typeof setJosPageStatus==='function')setJosPageStatus('Akun');
     history.replaceState(null,'',location.pathname+'#akun');
     if(msg)msg.textContent='Tautan valid. Silakan buat password baru.';
+    window.scrollTo({top:0,behavior:'instant'});
   }catch(err){
-    josEl('josCustomerAuthBox')?.classList.remove('hidden');
+    document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
+    josEl('josPortalCustomer')?.classList.add('open');
+    josPortalTab('customer');
+    josEl('josCustomerAuthBox')?.classList.add('hidden');
     josEl('josCustomerRecoveryBox')?.classList.remove('hidden');
-    if(msg)msg.textContent='Pemulihan belum berhasil: '+(err.message||'Tautan tidak valid.');
+    if(msg)msg.textContent='Pemulihan belum berhasil: '+(err.message||'Tautan tidak valid. Minta email reset baru.');
+    window.scrollTo({top:0,behavior:'instant'});
   }
 }
 josEl('josCustomerSaveNewPassword').onclick=async()=>{
