@@ -842,6 +842,14 @@ body.jos-order-open .bottom{display:none!important}
 <section class="portal-layer" id="josPortalCustomer"><div class="portal-wrap">
 <div class="portal-top"><h2>👤 Akun JOS Pelanggan</h2></div>
 <div class="portal-card" id="josCustomerAuthBox"><h3 id="josCustomerAuthTitle">Login Pelanggan</h3><form id="josCustomerAuthForm"><div class="hidden" id="josCustomerNameWrap"><label>Nama lengkap</label><input autocomplete="name" id="josCustomerRegName"/></div><label>Email</label><input autocomplete="email" id="josCustomerEmail" required="" type="email"/><label>Password</label><input id="josCustomerPassword" minlength="8" required="" type="password"/><div class="hidden" id="josCustomerWaWrap"><label>Nomor WhatsApp</label><input id="josCustomerWA" placeholder="08xxxxxxxxxx" type="tel"/></div><button type="submit" class="portal-submit" id="josCustomerAuthSubmit">Login Pelanggan</button><button type="button" class="portal-submit" id="josCustomerGoogleLogin" style="margin-top:9px;background:#fff;color:#263238;border:1px solid #d5e0e8;display:flex;align-items:center;justify-content:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.4 37.97 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg><span>Masuk dengan Google</span></button></form><p><a href="#" id="josCustomerToggleAuth">Belum punya akun? Daftar pelanggan</a></p><p style="margin:7px 0 0"><a href="#" id="josCustomerResetPassword" style="color:#1456a0;text-decoration:underline">Lupa password?</a></p><div class="portal-msg" id="josCustomerAuthMsg" role="status"></div><div class="auth-recovery-actions"><div id="josCustomerResendCountdown" class="portal-msg" hidden></div><button type="button" id="josCustomerResendVerify" class="portal-submit" style="margin-top:8px" hidden disabled>Kirim ulang email verifikasi</button></div></div>
+<div class="portal-card hidden" id="josCustomerRecoveryBox">
+  <h3>Atur Ulang Password JOS</h3>
+  <p>Masukkan password baru untuk akun pelanggan Anda.</p>
+  <label>Password baru</label><input id="josCustomerNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter"/>
+  <label>Konfirmasi password baru</label><input id="josCustomerConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Ulangi password baru"/>
+  <button type="button" class="portal-submit" id="josCustomerSaveNewPassword">Simpan Password Baru</button>
+  <div class="portal-msg" id="josCustomerRecoveryMsg" role="status"></div>
+</div>
 </div>
 <div class="portal-card hidden" id="josMitraAuthBox"><h3 id="josMitraAuthTitle">Login Mitra</h3><form id="josMitraAuthForm"><div class="hidden" id="josMitraNameWrap"><label>Nama lengkap</label><input id="josMitraRegName"/></div><label>Email</label><input id="josMitraEmail" required="" type="email"/><label>Password</label><input id="josMitraPassword" minlength="8" required="" type="password"/><button type="submit" class="portal-submit">Login Mitra</button></form><p class="portal-note">Mitra dapat mendaftar dengan email. Setelah verifikasi email, lengkapi profil dan tunggu persetujuan Admin JOS.</p><p><a href="#" id="josMitraToggleAuth">Belum punya akun? Daftar mitra</a></p><div class="portal-msg" id="josMitraAuthMsg" role="status"></div><div class="auth-recovery-actions"><button type="button" id="josMitraResendVerify" class="portal-submit" style="margin-top:8px">Kirim ulang email verifikasi</button><button type="button" id="josMitraResetPassword" class="portal-submit" style="margin-top:8px;background:#64748b">Lupa password?</button></div></div>
 <div class="portal-card hidden" id="josAdminAuthBox"><h3>Login Khusus Admin</h3><form id="josAdminAuthForm"><label>Email admin</label><input id="josAdminEmail" required="" type="email"/><label>Password</label><input id="josAdminPassword" required="" type="password"/><button type="submit" class="portal-submit">Masuk Portal Admin</button></form><div class="portal-msg" id="josAdminAuthMsg" role="status">Akses admin hanya diberikan kepada akun yang sudah terdaftar sebagai admin di database.</div></div>
@@ -989,8 +997,7 @@ function josGetOrderPricing(option, mitraCount){
  if(/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
  if(selectedService?.dataset?.name==='Pindahan & Angkut Barang'){
   const vehicle=Number(document.getElementById('movingVehicle')?.value||0);
-  const packing=document.getElementById('movingPacking')?.checked?75000*qty:0;
-  subtotal+=vehicle+packing;
+  const packing=document.getElementById('movingPacking')?.checked?75000*qty:0;  subtotal+=vehicle+packing;
   if(perMitra && packing)mitraFee+=75000;
   if(vehicle)breakdown+=' + kendaraan '+rupiah(vehicle)+' / perjalanan';
   if(packing)breakdown+=' + packing '+rupiah(packing)+' ('+rupiah(75000)+' × '+qty+' mitra)';
@@ -1796,10 +1803,11 @@ async function josHandleNativeGoogleCallback(rawUrl){
  app.addListener('appUrlOpen',event=>josHandleNativeGoogleCallback(event.url));
  app.getLaunchUrl?.().then(result=>{if(result?.url)josHandleNativeGoogleCallback(result.url);}).catch(()=>{});
 })();
-let josGoogleOAuthCompleting=new URLSearchParams(location.search).has('code');
+let josGoogleOAuthCompleting=!josIsPasswordRecovery && new URLSearchParams(location.search).has('code');
 (async()=>{
   const params=new URLSearchParams(location.search);
   const code=params.get('code');
+  if(josIsPasswordRecovery)return;
   const hashParams=new URLSearchParams(location.hash.replace(/^#/,'')); 
   const oauthError=params.get('error_description')||params.get('error')||hashParams.get('error_description')||hashParams.get('error');
   if(oauthError){
@@ -1861,11 +1869,74 @@ async function josResetPassword(kind){
   const msgId=isCustomer?'josCustomerAuthMsg':'josMitraAuthMsg';
   if(!email){josMsg(msgId,'Isi email akun terlebih dahulu, lalu tekan Lupa password?',true);return;}
   try{
-    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://jasaorangsuruhan.my.id/#akun'});
+    const redirectTo=isCustomer?'https://jasaorangsuruhan.my.id/?jos_recovery=1#akun':'https://jasaorangsuruhan.my.id/#mitra';
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
     if(error)throw error;
-    josMsg(msgId,'Jika email terdaftar, tautan pemulihan password akan dikirim. Periksa Inbox, Spam, dan Promotions.');
+    josMsg(msgId,'Jika email terdaftar, tautan pemulihan password akan dikirim. Buka tautan tersebut di browser yang sama, lalu buat password baru. Periksa Inbox, Spam, dan Promotions.');
   }catch(err){josMsg(msgId,err.message||'Gagal meminta pemulihan password.',true);}
 }
+
+// Tautan pemulihan Supabase dapat kembali sebagai PKCE code (query) atau
+// access_token/refresh_token (hash). Karena detectSessionInUrl=false,
+// keduanya harus diproses eksplisit sebelum handler OAuth Google.
+const josIsPasswordRecovery=(new URLSearchParams(location.search).get('jos_recovery')==='1') ||
+  (new URLSearchParams(location.hash.replace(/^#/, '')).get('type')==='recovery');
+async function josHandleCustomerPasswordRecovery(){
+  if(!josIsPasswordRecovery)return;
+  const msg=josEl('josCustomerRecoveryMsg');
+  try{
+    const query=new URLSearchParams(location.search);
+    const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+    const code=query.get('code');
+    if(code){
+      const {error}=await josDb.auth.exchangeCodeForSession(code);
+      if(error)throw error;
+    }else{
+      const access_token=hash.get('access_token');
+      const refresh_token=hash.get('refresh_token');
+      if(access_token&&refresh_token){
+        const {error}=await josDb.auth.setSession({access_token,refresh_token});
+        if(error)throw error;
+      }
+    }
+    const {data,error}=await josDb.auth.getSession();
+    if(error)throw error;
+    if(!data?.session?.user)throw new Error('Sesi pemulihan tidak ditemukan atau tautan sudah kedaluwarsa. Minta tautan reset password yang baru.');
+    josEl('josCustomerAuthBox')?.classList.add('hidden');
+    josEl('josCustomerRecoveryBox')?.classList.remove('hidden');
+    document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
+    josEl('josPortalCustomer')?.classList.add('open');
+    josPortalTab('customer');
+    if(typeof setJosPageStatus==='function')setJosPageStatus('Akun');
+    history.replaceState(null,'',location.pathname+'#akun');
+    if(msg)msg.textContent='Tautan valid. Silakan buat password baru.';
+  }catch(err){
+    josEl('josCustomerAuthBox')?.classList.remove('hidden');
+    josEl('josCustomerRecoveryBox')?.classList.remove('hidden');
+    if(msg)msg.textContent='Pemulihan belum berhasil: '+(err.message||'Tautan tidak valid.');
+  }
+}
+josEl('josCustomerSaveNewPassword').onclick=async()=>{
+  const password=josEl('josCustomerNewPassword').value;
+  const confirm=josEl('josCustomerConfirmPassword').value;
+  const msg=josEl('josCustomerRecoveryMsg');
+  const button=josEl('josCustomerSaveNewPassword');
+  try{
+    if(password.length<8)throw new Error('Password minimal 8 karakter.');
+    if(password!==confirm)throw new Error('Konfirmasi password belum sama.');
+    button.disabled=true;button.textContent='Menyimpan...';
+    const {data,error}=await josDb.auth.updateUser({password});
+    if(error)throw error;
+    if(!data?.user)throw new Error('Password belum berhasil diperbarui.');
+    josEl('josCustomerRecoveryBox').classList.add('hidden');
+    josEl('josCustomerAuthBox').classList.remove('hidden');
+    josEl('josCustomerPassword').value='';
+    josMsg('josCustomerAuthMsg','Password berhasil diperbarui. Silakan login menggunakan password baru.');
+    await josDb.auth.signOut({scope:'local'});
+  }catch(err){if(msg)msg.textContent=err.message||'Gagal menyimpan password baru.';}
+  finally{button.disabled=false;button.textContent='Simpan Password Baru';}
+};
+josHandleCustomerPasswordRecovery();
 josEl('josCustomerResendVerify').onclick=()=>josResendVerification('customer');
 josEl('josMitraResendVerify').onclick=()=>josResendVerification('mitra');
 josEl('josCustomerResetPassword').onclick=()=>josResetPassword('customer');
@@ -1925,8 +1996,7 @@ josEl('josAdminAuthForm').onsubmit=josAdminSubmit;
 
 let josAffiliateCurrent=null, josAffiliateLinkToCopy='';
 const josAffiliateMoney=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
-async function josLoadAffiliateStatus(user){
- const area=josEl('josAffiliateEntry'),apply=josEl('josAffiliateApplyArea'),approved=josEl('josAffiliateApprovedArea');
+async function josLoadAffiliateStatus(user){ const area=josEl('josAffiliateEntry'),apply=josEl('josAffiliateApplyArea'),approved=josEl('josAffiliateApprovedArea');
  if(!area||!user)return;
  apply.classList.remove('hidden');approved.classList.add('hidden');
  josEl('josAffiliatePending').classList.add('hidden');
@@ -2540,10 +2610,14 @@ josDb.auth.onAuthStateChange((event,session)=>{
 // Hapus hash lama (#akun/#pesanan) agar portal tidak terbuka otomatis.
 (function josStartAtHome(){
   try{
-    if(location.hash){
+    if(location.hash && !josIsPasswordRecovery){
       history.replaceState(null, '', location.pathname + location.search);
     }
-    if(typeof showHome==='function') showHome();
+    if(josIsPasswordRecovery){
+      document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
+      josEl('josPortalCustomer')?.classList.add('open');
+      josPortalTab('customer');
+    }else if(typeof showHome==='function') showHome();
     window.scrollTo({top:0,behavior:'instant'});
   }catch(error){
     console.warn('Gagal mengatur halaman awal Beranda:',error);
@@ -2921,8 +2995,7 @@ async function josMovingSearchSuggestions(field){
    const rows=await fallback.json();
    features=(rows||[]).map(row=>({geometry:{coordinates:[Number(row.lon),Number(row.lat)]},properties:{name:row.name||row.display_name,street:row.address?.road||row.address?.pedestrian||'',suburb:row.address?.suburb||row.address?.village||'',district:row.address?.city_district||row.address?.district||row.address?.county||'',city:row.address?.city||row.address?.town||row.address?.municipality||'',state:row.address?.state||'',country:row.address?.country||'Indonesia'}})).filter(f=>Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1]));
   }
-  if(josMovingSuggestionRequests[id]!==request||field.value.trim()!==query)return;
-  box.replaceChildren();
+  if(josMovingSuggestionRequests[id]!==request||field.value.trim()!==query)return;  box.replaceChildren();
   if(!features.length){box.innerHTML='<div class="jos-address-suggestion">Alamat belum ditemukan. Coba tambahkan kecamatan atau kota.</div>';return;}
   features.forEach(feature=>{
    const {label,detail}=josMovingFeatureLabel(feature);if(!label&&!detail)return;
