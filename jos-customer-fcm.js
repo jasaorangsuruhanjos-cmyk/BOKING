@@ -7,8 +7,14 @@
   let activeUser = null, plugin = null, listenersReady = false, registering = false, initialized = false;
   function log(message, error) { console[error ? 'warn' : 'info']('[JOS FCM pelanggan]', message, error || ''); }
   function getPlugin() {
-    return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications
-      ? window.Capacitor.Plugins.PushNotifications : null;
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    if (cap.Plugins && cap.Plugins.PushNotifications) return cap.Plugins.PushNotifications;
+    // The site is not bundled with an ESM import, so register the native bridge proxy directly.
+    if (typeof cap.registerPlugin === 'function') {
+      try { return cap.registerPlugin('PushNotifications'); } catch (_) {}
+    }
+    return null;
   }
   async function saveToken(value) {
     const db = window.josDb, user = activeUser;
