@@ -2336,8 +2336,10 @@ function josRenderCustomerMitraProfiles(rows){
 }
 let josCustomerHistorySelectedDate='';
 function josCustomerLocalDateKey(date){
- const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
- return `${y}-${m}-${d}`;
+ // Selaraskan tanggal riwayat dengan zona waktu layanan JOS (WIB), termasuk WebView APK.
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const value=key=>parts.find(part=>part.type===key)?.value||'';
+ return `${value('year')}-${value('month')}-${value('day')}`;
 }
 function josCustomerHistoryDateWindow(){
  const today=new Date();today.setHours(0,0,0,0);
