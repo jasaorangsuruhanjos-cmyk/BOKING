@@ -1869,18 +1869,38 @@ async function josResetPassword(kind){
   const msgId=isCustomer?'josCustomerAuthMsg':'josMitraAuthMsg';
   if(!email){josMsg(msgId,'Isi email akun terlebih dahulu, lalu tekan Lupa password?',true);return;}
   try{
-    const redirectTo=isCustomer?'https://jasaorangsuruhan.my.id/?jos_recovery=1#akun':'https://jasaorangsuruhan.my.id/#mitra';
+    if(isCustomer){
+      // Penanda lokal menjadi cadangan bila provider mengembalikan PKCE code
+      // ke Site URL tanpa query penanda recovery.
+      localStorage.setItem('jos_customer_password_recovery_pending',String(Date.now()));
+    }
+    const redirectTo=isCustomer?'https://jasaorangsuruhan.my.id/#reset-password':'https://jasaorangsuruhan.my.id/#mitra';
     const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
     if(error)throw error;
-    josMsg(msgId,'Jika email terdaftar, tautan pemulihan password akan dikirim. Buka tautan tersebut di browser yang sama, lalu buat password baru. Periksa Inbox, Spam, dan Promotions.');
-  }catch(err){josMsg(msgId,err.message||'Gagal meminta pemulihan password.',true);}
+    josMsg(msgId,'Jika email terdaftar, tautan pemulihan password akan dikirim. Buka tautan tersebut untuk membuat password baru. Periksa Inbox, Spam, dan Promotions.');
+  }catch(err){
+    if(isCustomer){try{localStorage.removeItem('jos_customer_password_recovery_pending');}catch(_){}}
+    josMsg(msgId,err.message||'Gagal meminta pemulihan password.',true);
+  }
 }
 
 // Tautan pemulihan Supabase dapat kembali sebagai PKCE code (query) atau
 // access_token/refresh_token (hash). Karena detectSessionInUrl=false,
 // keduanya harus diproses eksplisit sebelum handler OAuth Google.
-const josIsPasswordRecovery=(new URLSearchParams(location.search).get('jos_recovery')==='1') ||
-  (new URLSearchParams(location.hash.replace(/^#/, '')).get('type')==='recovery');
+const josCustomerRecoveryPending=(()=>{
+  try{
+    const started=Number(localStorage.getItem('jos_customer_password_recovery_pending')||0);
+    return started>0 && Date.now()-started<60*60*1000;
+  }catch(_){return false;}
+})();
+const josRecoveryHash=location.hash.replace(/^#/, '');
+const josRecoveryQuery=new URLSearchParams(location.search);
+const josRecoveryHashParams=new URLSearchParams(josRecoveryHash);
+const josIsPasswordRecovery=
+  josRecoveryQuery.get('jos_recovery')==='1' ||
+  josRecoveryHash==='reset-password' ||
+  josRecoveryHashParams.get('type')==='recovery' ||
+  (josRecoveryQuery.has('code') && josCustomerRecoveryPending);
 async function josHandleCustomerPasswordRecovery(){
   if(!josIsPasswordRecovery)return;
   const msg=josEl('josCustomerRecoveryMsg');
@@ -1902,6 +1922,7 @@ async function josHandleCustomerPasswordRecovery(){
     const {data,error}=await josDb.auth.getSession();
     if(error)throw error;
     if(!data?.session?.user)throw new Error('Sesi pemulihan tidak ditemukan atau tautan sudah kedaluwarsa. Minta tautan reset password yang baru.');
+    try{localStorage.removeItem('jos_customer_password_recovery_pending');}catch(_){}
     josEl('josCustomerAuthBox')?.classList.add('hidden');
     josEl('josCustomerRecoveryBox')?.classList.remove('hidden');
     document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
