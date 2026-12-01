@@ -271,9 +271,32 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(outState);
     }
 
+    private boolean isJosHomePage() {
+        if (webView == null || webView.getUrl() == null) return true;
+        try {
+            Uri current = Uri.parse(webView.getUrl());
+            String host = current.getHost() == null ? "" : current.getHost().toLowerCase();
+            String path = current.getPath() == null ? "" : current.getPath();
+            boolean josHomeHost = host.equals("jasaorangsuruhan.my.id")
+                    || host.equals("www.jasaorangsuruhan.my.id");
+            return josHomeHost && (path.isEmpty() || path.equals("/") || path.equals("/index.html"));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        // At the JOS Beranda screen, the Android Back button should exit the APK,
+        // not walk through old WebView redirects or page history.
+        if (isJosHomePage()) {
+            finish();
+            return;
+        }
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            finish();
+        }
     }
 
     @Override protected void onDestroy() {
