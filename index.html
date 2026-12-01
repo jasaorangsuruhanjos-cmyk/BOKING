@@ -837,10 +837,21 @@ body.jos-order-open .bottom{display:none!important}
 </div>
 <div id="movingAddons" hidden>
  <label class="field" for="movingVehicle">Tambahan mobil / transportasi (opsional)</label>
- <select id="movingVehicle" class="mitra-count-select"><option value="">Tidak menggunakan tambahan mobil</option></select>
- <label class="field" style="display:flex;align-items:center;gap:8px"><input id="movingPacking" type="checkbox" style="width:17px;height:17px">Tambah jasa packing dengan bantuan — Rp75.000 per mitra</label>
- <p class="choice-hint">Tarif kendaraan berlaku untuk 1 kali jalan / 1 trip. Harga dihitung otomatis berdasarkan jarak alamat awal ke alamat tujuan dan tidak dikalikan jumlah mitra.</p>
- <div id="movingDistanceStatus" style="margin:10px 0;padding:12px;border:1px solid #d5e4ef;border-radius:12px;background:#fff;color:#174365;font-size:13px;line-height:1.55" role="status" aria-live="polite">Isi alamat awal dan tujuan untuk menghitung jarak serta tarif kendaraan otomatis.</div>
+ <select id="movingVehicle" class="mitra-count-select">
+  <option value="">Tidak menggunakan tambahan mobil</option>
+  <option value="pickup" data-base="250000" data-per-km="20000">Mobil bak / pickup</option>
+  <option value="blindvan" data-base="300000" data-per-km="25000">Blind Van</option>
+  <option value="engkelbak" data-base="500000" data-per-km="45000">Engkel bak</option>
+  <option value="engkelbox" data-base="550000" data-per-km="50000">Engkel box</option>
+  <option value="cddbak" data-base="700000" data-per-km="60000">CDD bak 2,5 ton</option>
+  <option value="cddbox" data-base="800000" data-per-km="70000">CDD box</option>
+  <option value="fuso" data-base="1000000" data-per-km="100000">Fuso</option>
+ </select>
+ <label class="field" style="display:flex;align-items:center;gap:8px">
+  <input id="movingPacking" type="checkbox" style="width:17px;height:17px">
+  Tambah jasa packing dengan bantuan — Rp75.000 per mitra
+ </label>
+ <p class="choice-hint">Tarif kendaraan berlaku untuk 1 kali jalan / 1 trip. Harga dihitung otomatis dari jarak alamat awal ke alamat tujuan dan tidak dikalikan jumlah mitra.</p><div id="movingTransportFareStatus" style="margin:10px 0;padding:12px;border:1px solid #d5e4ef;border-radius:12px;background:#fff;color:#174365;font-size:13px;line-height:1.55" aria-live="polite">Pilih kendaraan dan isi alamat awal serta tujuan untuk melihat rincian tarif otomatis.</div>
 </div>
 
 <div class="jos-address-field"><label class="field" for="serviceAddress">Alamat layanan</label><input id="serviceAddress" placeholder="Alamat lengkap lokasi pekerjaan"/><button type="button" class="jos-pick-address" data-address-target="serviceAddress">📍 Pilih titik di peta</button></div>
@@ -1005,34 +1016,92 @@ let recommendationAutoTimer=setInterval(()=>{
 function rupiah(n){return 'Rp'+Math.round(n).toLocaleString('id-ID')}
 function josGetOrderPricing(option, mitraCount){
  if(!option)return null;
- // Terima format nominal Indonesia Rp150.000 maupun Rp150,000.
  const match=String(option).match(/Rp\s*([\d.,]+)/i);
  if(!match)return null;
  const price=Number(match[1].replace(/[^0-9]/g,''));
  if(!Number.isFinite(price)||price<=0)return null;
+ if(selectedService?.dataset?.name==='Jasa Antar Jemput'){
+  const route=josPickupDeliveryLastCalc;if(!route)return null;
+  const admin=Math.round(price*.20);
+  return {subtotal:price,admin,total:price+admin,breakdown:rupiah(price)+' untuk rute '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee:price};
+ }
  const perMitra=/per\s+mitra/i.test(option);
  const qty=perMitra?Math.max(1,Math.min(10,Number(mitraCount)||1)):1;
- let subtotal=price*qty;
- let mitraFee=perMitra?price:null;
- let breakdown=rupiah(price)+(perMitra?' × '+qty+' mitra':' (tarif pilihan)');
- let notes=[];
- if(/mulai\s+Rp/i.test(option))return null;
- if(/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
+ let subtotal=price*qty,mitraFee=perMitra?price:null;
+ let breakdown=rupiah(price)+(perMitra?' × '+qty+' mitra':' (tarif pilihan)'),notes=[];
+ if(/mulai\s+Rp/i.test(option)||/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
  if(selectedService?.dataset?.name==='Pindahan & Angkut Barang'){
-  const vehicle=Number(document.getElementById('movingVehicle')?.value||0);
-  const packing=document.getElementById('movingPacking')?.checked?75000*qty:0;  subtotal+=vehicle+packing;
-  if(perMitra && packing)mitraFee+=75000;
-  if(vehicle)breakdown+=' + kendaraan '+rupiah(vehicle)+' / perjalanan';
+  const select=document.getElementById('movingVehicle'),vehicle=select?.value?josMovingTransportLastCalc?.fare:0;
+  if(select?.value&&!josMovingTransportLastCalc)return null;
+  const packing=document.getElementById('movingPacking')?.checked?75000*qty:0;
+  subtotal+=vehicle+packing;
+  if(perMitra&&packing)mitraFee+=75000;
+  if(vehicle)breakdown+=' + kendaraan '+rupiah(vehicle)+' / 1 trip ('+josMovingTransportLastCalc.distanceKm.toFixed(1)+' km)';
   if(packing)breakdown+=' + packing '+rupiah(packing)+' ('+rupiah(75000)+' × '+qty+' mitra)';
  }
  if(selectedService?.dataset?.name==='Potong Rumput'){
-  const large=/area besar/i.test(option);
-  const machine=large?75000:(document.getElementById('grassMachine')?.checked?75000:0);
+  const large=/area besar/i.test(option),machine=large?75000:(document.getElementById('grassMachine')?.checked?75000:0);
   if(machine){subtotal+=machine;breakdown+=' + sewa mesin '+rupiah(machine);}
  }
- const admin=Math.round(subtotal*0.20);
+ const admin=Math.round(subtotal*.20);
  return {subtotal,admin,total:subtotal+admin,breakdown,notes,unitQty:qty,mitraFee};
 }
+let josMovingTransportLastCalc=null;
+let josMovingTransportBusy=false;
+let josMovingTransportTimer=null;
+async function josCalculateMovingTransport(force=false){
+ const select=document.getElementById('movingVehicle');
+ const from=document.getElementById('movingFromAddress');
+ const to=document.getElementById('movingToAddress');
+ const status=document.getElementById('movingTransportFareStatus');
+ const option=select?.selectedOptions?.[0];
+ if(!select?.value){josMovingTransportLastCalc=null;if(status)status.textContent='';return null;}
+ const vehicle=select.value,base=Number(option?.dataset?.base||0),perKm=Number(option?.dataset?.perKm||0);
+ if(!base||!perKm)return null;
+ const routeKey=[from?.value.trim(),to?.value.trim()].join('||');
+ if(!from?.value.trim()||!to?.value.trim()){
+  josMovingTransportLastCalc=null;
+  if(status)status.textContent='Isi alamat awal dan tujuan untuk menghitung tarif kendaraan berdasarkan jarak.';
+  updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
+  return null;
+ }
+ if(josMovingTransportBusy){if(!force)return josMovingTransportLastCalc;while(josMovingTransportBusy)await new Promise(resolve=>setTimeout(resolve,120));}
+ if(josMovingTransportLastCalc?.vehicle===vehicle&&josMovingTransportLastCalc.routeKey===routeKey)return josMovingTransportLastCalc;
+ josMovingTransportBusy=true;if(status)status.textContent='Menghitung jarak kendaraan...';
+ try{
+  const a=await josGeocodePickupAddress(from);
+  const b=await josGeocodePickupAddress(to);
+  const response=await fetch('https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=false&steps=false');
+  if(!response.ok)throw new Error('Layanan pengukur jarak sedang tidak tersedia.');
+  const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('Rute kendaraan tidak ditemukan.');
+  const distanceKm=data.routes[0].distance/1000;
+  const extraKm=Math.max(0,Math.ceil(distanceKm-10-1e-9));
+  const fare=base+extraKm*perKm;
+  josMovingTransportLastCalc={vehicle,routeKey,distanceKm,extraKm,base,perKm,fare};
+  const vehicleAdmin=Math.round(fare*.20),vehicleTotal=fare+vehicleAdmin;
+  if(status)status.innerHTML='<b>Jarak kendaraan: '+distanceKm.toFixed(1)+' km</b><br>Tarif dasar (10 km pertama): <b>'+rupiah(base)+'</b><br>'+(extraKm?'Tambahan jarak: <b>'+extraKm+' km × '+rupiah(perKm)+'/km = '+rupiah(extraKm*perKm)+'</b><br>':'Tambahan jarak: <b>Rp0</b><br>')+'Tarif kendaraan / 1 trip: <b>'+rupiah(fare)+'</b><br>Admin JOS 20%: <b>'+rupiah(vehicleAdmin)+'</b><br><span style="color:#0878c9;font-weight:800">Estimasi kendaraan termasuk admin: '+rupiah(vehicleTotal)+'</span>';
+  updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
+  return josMovingTransportLastCalc;
+ }catch(error){
+  josMovingTransportLastCalc=null;
+  if(status)status.textContent=error.message+' Periksa alamat atau pilih titik di peta.';
+  updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
+  return null;
+ }finally{josMovingTransportBusy=false;}
+}
+function josScheduleMovingTransportCalculation(){
+ clearTimeout(josMovingTransportTimer);josMovingTransportLastCalc=null;
+ if(selectedService?.dataset?.name!=='Pindahan & Angkut Barang')return;
+ josMovingTransportTimer=setTimeout(()=>josCalculateMovingTransport(false),700);
+}
+document.addEventListener('input',event=>{
+ if(event.target?.matches?.('#movingFromAddress,#movingToAddress'))josScheduleMovingTransportCalculation();
+});
+document.getElementById('movingVehicle')?.addEventListener('change',()=>{
+ josMovingTransportLastCalc=null;josCalculateMovingTransport(true);
+ updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
+});
+
 function updateOrderEstimate(option){
  const estimate=document.getElementById('priceEstimate');
  if(!option){estimate.textContent='Estimasi harga akhir: menunggu pilihan layanan';return;}
@@ -1117,17 +1186,19 @@ function openSheet(card){
  grassMachine.checked=false;
  grassMachine.disabled=false;
  document.getElementById('movingAddressFields').hidden=!isMoving;
- document.getElementById('pickupDeliveryAddressFields').hidden=!isPickupDelivery;
- document.getElementById('serviceAddress').parentElement.hidden=isMoving||isPickupDelivery;
+ const pickupDeliveryFields=document.getElementById('pickupDeliveryAddressFields');
+ if(pickupDeliveryFields)pickupDeliveryFields.hidden=serviceName!=='Jasa Antar Jemput';
+ document.getElementById('serviceAddress').parentElement.hidden=isMoving||serviceName==='Jasa Antar Jemput';
+ ['pickupAddress','deliveryAddress'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+ const extraStops=document.getElementById('extraDeliveryAddresses');if(extraStops)extraStops.innerHTML='';
+ josPickupDeliveryLastCalc=null;josMovingTransportLastCalc=null;
+ const movingFareStatus=document.getElementById('movingTransportFareStatus');if(movingFareStatus)movingFareStatus.textContent='';
+ const addStopButton=document.getElementById('addDeliveryAddress');if(addStopButton)addStopButton.textContent='＋ Tambah Alamat ke-3';
  document.getElementById('movingFromAddress').value='';
  document.getElementById('movingToAddress').value='';
- document.getElementById('pickupAddress').value='';document.getElementById('deliveryAddress').value='';document.getElementById('extraDeliveryAddresses').innerHTML='';
- josPickupDeliveryLastCalc=null;
- josMovingRouteRequest++;josMovingDistanceKm=null;josRenderMovingVehicleOptions(null);
- const movingDistanceStatus=document.getElementById('movingDistanceStatus');if(movingDistanceStatus)movingDistanceStatus.textContent='Isi alamat awal dan alamat tujuan untuk menghitung jarak dan menampilkan tarif mobil yang sesuai.';
  document.getElementById('movingVehicle').value='';
  document.getElementById('movingPacking').checked=false;
- const options=(isMoving||isPickupDelivery)?[]:(JOS_SERVICE_OPTIONS[serviceName]||card.dataset.detail.split(';').map(x=>x.trim()).filter(Boolean));
+ const options=isMoving?josMovingOptions():(isPickupDelivery?[]:(JOS_SERVICE_OPTIONS[serviceName]||card.dataset.detail.split(';').map(x=>x.trim()).filter(Boolean)));
  options.forEach(option=>{
   const chip=document.createElement('button');chip.type='button';chip.className='choice-chip';
   if(isMoving && option.startsWith('Pindah kosan') && option.includes('diskon sampai 31 Desember 2026')){
@@ -1162,7 +1233,9 @@ function openSheet(card){
  updateOrderEstimate('');
  document.getElementById('missingServiceNotice').hidden=true;
  josUpdateJobMediaVisibility();
- toggle.hidden=isPickupDelivery;toggle.parentElement.hidden=isPickupDelivery;document.getElementById('selectedChoiceSummary').hidden=isPickupDelivery;
+ toggle.hidden=false;
+ toggle.parentElement.hidden=isPickupDelivery;
+ document.getElementById('selectedChoiceSummary').hidden=isPickupDelivery;
  if(isPickupDelivery){document.getElementById('serviceDetail').value='';document.getElementById('priceEstimate').textContent='Tarif otomatis dihitung setelah alamat jemput dan antar diisi.';const fareBox=document.getElementById('pickupDeliveryFareStatus');if(fareBox)fareBox.textContent='Isi alamat jemput dan antar untuk menghitung jarak serta tarif otomatis.';}
  document.body.classList.add('jos-order-open');
  document.getElementById('overlay').classList.add('show');
@@ -1305,7 +1378,7 @@ async function sendOrder(){
   ];
   for(const [field,message] of requiredFields){if(!josValidateOrderField(field,message)){resetButton();return;}}
   if(!detail&&!isPickupDelivery){toast('Pilih paket atau detail layanan terlebih dahulu.');document.getElementById('choiceToggle').scrollIntoView({behavior:'smooth',block:'center'});resetButton();return;}
-  if(isMoving&&document.getElementById('movingVehicle')?.value&&josMovingDistanceKm===null){toast('Jarak belum berhasil dihitung. Periksa alamat awal dan tujuan.');document.getElementById('movingDistanceStatus')?.scrollIntoView({behavior:'smooth',block:'center'});resetButton();return;}
+  if(isMoving&&document.getElementById('movingVehicle')?.value){const movingCalc=await josCalculateMovingTransport(true);if(!movingCalc){toast('Tarif kendaraan belum berhasil dihitung. Periksa alamat awal dan tujuan.');document.getElementById('movingTransportFareStatus')?.scrollIntoView({behavior:'smooth',block:'center'});resetButton();return;}}
   if(needsJobMedia&&!(jobMediaInput?.files?.length)){const status=document.getElementById('jobMediaStatus');if(status){status.textContent='Silakan unggah minimal 1 foto atau video sebelum mengirim pesanan.';status.className='job-media-status error';}josValidateOrderField(jobMediaInput,'Foto/video area kerja wajib diunggah untuk layanan ini.');resetButton();return;}
   const selectedMedia=needsJobMedia?Array.from(jobMediaInput.files):[];
   if(selectedMedia.length>5){toast('Maksimal 5 foto/video.');resetButton();return;}
@@ -3045,20 +3118,8 @@ const JOS_MOVING_VEHICLES=[
  {id:'fuso',name:'Fuso',base:1000000,perKm:100000}
 ];
 function josFormatVehiclePrice(n){return 'Rp'+Math.round(n).toLocaleString('id-ID');}
-function josUpdateMovingVehicleFareDisplay(){
- const select=document.getElementById('movingVehicle'),status=document.getElementById('movingDistanceStatus');if(!select||!status)return;
- const selected=JOS_MOVING_VEHICLES.find(v=>v.id===select.selectedOptions[0]?.dataset.vehicleId);
- if(josMovingDistanceKm===null){status.textContent='Isi alamat awal dan tujuan untuk menghitung jarak serta tarif kendaraan otomatis.';return;}
- if(!selected){status.innerHTML='<b>Jarak kendaraan: '+josMovingDistanceKm.toFixed(1)+' km</b><br>Pilih jenis kendaraan untuk melihat rincian tarif per trip.';return;}
- const extraKm=Math.max(0,Math.ceil(josMovingDistanceKm-10-1e-9)),fare=selected.base+extraKm*selected.perKm,admin=Math.round(fare*.20),total=fare+admin;
- status.innerHTML='<b>Jarak kendaraan: '+josMovingDistanceKm.toFixed(1)+' km</b><br>Tarif dasar (10 km pertama): <b>'+josFormatVehiclePrice(selected.base)+'</b><br>'+(extraKm?'Tambahan jarak: <b>'+extraKm+' km × '+josFormatVehiclePrice(selected.perKm)+'/km = '+josFormatVehiclePrice(extraKm*selected.perKm)+'</b><br>':'Tambahan jarak: <b>Rp0</b><br>')+'Tarif kendaraan / 1 trip: <b>'+josFormatVehiclePrice(fare)+'</b><br>Admin JOS 20%: <b>'+josFormatVehiclePrice(admin)+'</b><br><span style="color:#0878c9;font-weight:800">Estimasi kendaraan termasuk admin: '+josFormatVehiclePrice(total)+'</span>';
-}
-function josRenderMovingVehicleOptions(km){
- const select=document.getElementById('movingVehicle');if(!select)return;const previous=select.value;select.innerHTML='';
- const none=document.createElement('option');none.value='';none.textContent='Tidak menggunakan tambahan mobil';select.appendChild(none);
- if(km!==null){const extraKm=Math.max(0,Math.ceil(km-10-1e-9));JOS_MOVING_VEHICLES.forEach(v=>{const price=v.base+extraKm*v.perKm;const option=document.createElement('option');option.value=String(price);option.dataset.vehicleId=v.id;option.textContent=v.name+' — '+josFormatVehiclePrice(price)+' / trip';select.appendChild(option);});}
- select.value=[...select.options].some(o=>o.value===previous)?previous:'';josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
-}
+function josUpdateMovingVehicleFareDisplay(){/* Rincian dihitung oleh kalkulator kendaraan staging. */}
+function josRenderMovingVehicleOptions(km){/* Daftar kendaraan mengikuti opsi staging. */}
 // Autocomplete alamat pindahan: hasil dipilih dari saran lokasi dan koordinatnya
 // dipakai langsung untuk rute, sehingga titik tidak ditebak ulang dari teks.
 const josMovingAddressPoints={};
@@ -3185,23 +3246,7 @@ document.getElementById('addDeliveryAddress')?.addEventListener('click',()=>{
  const button=document.getElementById('addDeliveryAddress');if(button)button.textContent='＋ Tambah Alamat ke-'+(count+1);
 });
 
-async function josCalculateMovingDistance(){
- const from=document.getElementById('movingFromAddress')?.value.trim()||'';
- const to=document.getElementById('movingToAddress')?.value.trim()||'';
- const status=document.getElementById('movingDistanceStatus');
- const request=++josMovingRouteRequest;josMovingDistanceKm=null;josRenderMovingVehicleOptions(null);
- if(!from||!to){if(status)status.textContent='Pilih alamat awal dan alamat tujuan dari rekomendasi agar jarak dan tarif mobil dapat dihitung akurat.';return;}
- if(status)status.textContent='Sedang menghitung jarak perjalanan berdasarkan rute jalan raya...';
- try{
-  const [a,b]=await Promise.all([josMovingGeocode(from,'movingFromAddress'),josMovingGeocode(to,'movingToAddress')]);
-  const response=await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`);
-  if(!response.ok)throw new Error('Perhitungan rute sedang tidak tersedia');
-  const data=await response.json();const route=data.routes?.[0];if(!route)throw new Error('Rute kendaraan tidak ditemukan');
-  if(request!==josMovingRouteRequest)return;
-  const km=route.distance/1000;josMovingDistanceKm=km;josRenderMovingVehicleOptions(km);
-  if(status)status.innerHTML='<b>Jarak kendaraan: '+km.toFixed(1)+' km</b><br>Pilih jenis kendaraan untuk melihat rincian tarif otomatis. Semua tarif berlaku per 1 trip.';
- }catch(error){if(request!==josMovingRouteRequest)return;if(status)status.textContent='Jarak belum dapat dihitung: '+error.message+' Pilih alamat dari rekomendasi atau titik di peta.';josRenderMovingVehicleOptions(null);}
-}
+async function josCalculateMovingDistance(){return josCalculateMovingTransport(true);}
 // Autocomplete dipakai bersama oleh seluruh layanan: form pindahan dan form layanan umum.
 // serviceAddress adalah kolom alamat dinamis yang digunakan oleh semua layanan selain pindahan.
 ['movingFromAddress','movingToAddress','serviceAddress'].forEach(id=>{
@@ -3260,8 +3305,8 @@ document.addEventListener('click',event=>{
   return ll;
  }
  async function reverseAddress(latlng){status.textContent='Mencari nama alamat...';try{const u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+latlng.lat+'&lon='+latlng.lng;const r=await fetch(u,{headers:{'Accept':'application/json'}});if(!r.ok)throw Error('Layanan alamat sedang sibuk');const d=await r.json();return d.display_name||'';}catch(e){return '';}}
- async function openPicker(id){
-  target=document.getElementById(id);panel.hidden=false;showSave(false);
+ async function openPicker(id,trigger){
+  target=document.getElementById(id);if(!target)return;const anchor=trigger||document.querySelector('.jos-pick-address[data-address-target="'+id+'"]');if(anchor?.parentElement)anchor.insertAdjacentElement('afterend',panel);panel.hidden=false;showSave(false);
   if(!map){map=L.map(mapNode).setView([-6.2,106.816666],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);map.on('click',e=>setPoint(e.latlng,true));}
   setTimeout(()=>map.invalidateSize(),150);
   const address=target?.value?.trim()||'';
@@ -3284,7 +3329,7 @@ document.addEventListener('click',event=>{
    },850);
   });
  });
- document.addEventListener('click',event=>{const button=event.target.closest('.jos-pick-address');if(button&&button.dataset.addressTarget)openPicker(button.dataset.addressTarget);});
+ document.addEventListener('click',event=>{const button=event.target.closest('.jos-pick-address');if(button&&button.dataset.addressTarget)openPicker(button.dataset.addressTarget,button);});
  document.getElementById('josCloseAddressPicker').addEventListener('click',()=>{panel.hidden=true;});
  document.getElementById('josUseMyLocation').addEventListener('click',()=>{
   if(!navigator.geolocation){status.textContent='GPS tidak didukung perangkat.';return;}
