@@ -1275,10 +1275,15 @@ async function sendOrder(){
   const name=document.getElementById('customerName').value.trim();
   const phone=document.getElementById('customerPhone').value.trim();
   const isMoving=selectedService?.dataset?.name==='Pindahan & Angkut Barang';
+  const isPickupDelivery=selectedService?.dataset?.name==='Jasa Antar Jemput';
+  let pickupDeliveryPricing=null;
+  if(isPickupDelivery){pickupDeliveryPricing=await josCalculatePickupDelivery(true);if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
+  const pickupDeliveryStops=isPickupDelivery?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
   const movingFrom=document.getElementById('movingFromAddress')?.value.trim()||'';
   const movingTo=document.getElementById('movingToAddress')?.value.trim()||'';
   const address=isMoving
    ?'Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo
+   :isPickupDelivery?pickupDeliveryStops.map((value,index)=>'Alamat '+(index+1)+': '+value).join(' → ')
    :document.getElementById('serviceAddress').value.trim();
   const jobDate=document.getElementById('jobDate').value;
   const jobTime=document.getElementById('jobTime').value;
@@ -1292,7 +1297,7 @@ async function sendOrder(){
   const requiredFields=[
    [document.getElementById('customerName'),'Nama pemesan wajib diisi.'],
    [document.getElementById('customerPhone'),'Nomor WhatsApp wajib diisi.'],
-   ...(isMoving?[[document.getElementById('movingFromAddress'),'Alamat awal pindahan wajib diisi.'],[document.getElementById('movingToAddress'),'Alamat tujuan pindahan wajib diisi.']]:[[document.getElementById('serviceAddress'),'Alamat layanan wajib diisi.']]),
+   ...(isMoving?[[document.getElementById('movingFromAddress'),'Alamat awal pindahan wajib diisi.'],[document.getElementById('movingToAddress'),'Alamat tujuan pindahan wajib diisi.']]:isPickupDelivery?[[document.getElementById('pickupAddress'),'Alamat ambil wajib diisi.'],[document.getElementById('deliveryAddress'),'Alamat antar wajib diisi.'],...[...document.querySelectorAll('#extraDeliveryAddresses input')].map((el,index)=>[el,'Alamat tambahan ke-'+(index+3)+' wajib diisi atau hapus kolomnya.'])]:[[document.getElementById('serviceAddress'),'Alamat layanan wajib diisi.']]),
    [document.getElementById('jobDate'),'Tanggal pekerjaan wajib dipilih.'],
    [document.getElementById('jobTime'),'Jam pekerjaan wajib dipilih.']
   ];
@@ -1346,6 +1351,7 @@ async function sendOrder(){
   const datePretty=jobDate?new Date(jobDate+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'-';
   const orderDescription=detail+
    (isMoving?' | Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo:'')+
+   (isPickupDelivery?' | Rute antar jemput: '+pickupDeliveryStops.map((value,index)=>(index+1)+'. '+value).join(' → ')+' | Jarak rute: '+pickupDeliveryPricing.distanceKm.toFixed(1)+' km':'')+
    ' | Tanggal: '+datePretty+
    ' | Jam: '+(jobTime||'-')+
    ' | Jumlah mitra: '+mitraCount+
