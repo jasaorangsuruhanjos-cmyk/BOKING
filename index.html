@@ -3202,7 +3202,7 @@ async function josCalculateMovingDistance(){async function josCalculateMovingDis
 }
 // Autocomplete dipakai bersama oleh seluruh layanan: form pindahan dan form layanan umum.
 // serviceAddress adalah kolom alamat dinamis yang digunakan oleh semua layanan selain pindahan.
-['movingFromAddress','movingToAddress','serviceAddress','pickupAddress','deliveryAddress'].forEach(id=>{
+['movingFromAddress','movingToAddress','serviceAddress'].forEach(id=>{
  const field=document.getElementById(id);if(!field)return;
  josMovingSuggestionBox(field);
  field.setAttribute('autocomplete','off');
@@ -3269,7 +3269,7 @@ document.addEventListener('click',event=>{
   catch(e){status.textContent='Titik belum ditemukan. Lengkapi nama jalan, kecamatan, dan kota, lalu coba lagi.';}
  }
  // Ketik alamat: koordinat diperbarui otomatis tanpa membuka peta atau menekan tombol.
- ['movingFromAddress','movingToAddress','serviceAddress'].forEach(id=>{
+ ['movingFromAddress','movingToAddress','serviceAddress','pickupAddress','deliveryAddress'].forEach(id=>{
   const field=document.getElementById(id);if(!field)return;
   field.addEventListener('input',()=>{
    clearTimeout(autoTimers[id]);const value=field.value.trim(),request=(autoRequests[id]||0)+1;autoRequests[id]=request;
