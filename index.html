@@ -3194,7 +3194,7 @@ async function josMovingGeocode(address,fieldId){
 }
 
 let josPickupDeliveryLastCalc=null,josPickupDeliveryTimer=null,josPickupDeliveryBusy=false;
-const JOS_PICKUP_DELIVERY_RATE={minimum:100000,baseKm:10,middleKm:10,middlePerKm:5000,afterKm:20,afterPerKm:2500};
+const JOS_PICKUP_DELIVERY_RATE={firstFiveKmFare:50000,minimum:100000,baseKm:10,middleKm:10,middlePerKm:3000,afterKm:20,afterPerKm:2500};
 function josPickupDeliveryInputs(){return [document.getElementById('pickupAddress'),document.getElementById('deliveryAddress'),...document.querySelectorAll('#extraDeliveryAddresses input')].filter(Boolean);}
 async function josGeocodePickupAddress(input){
  const value=String(input?.value||'').trim();if(!value)throw new Error('Alamat belum lengkap.');
@@ -3222,10 +3222,10 @@ async function josCalculatePickupDelivery(force=false){
   const distanceKm=data.routes[0].distance/1000;
   const middleExtraKm=Math.min(JOS_PICKUP_DELIVERY_RATE.middleKm,Math.max(0,Math.ceil(Math.min(distanceKm,JOS_PICKUP_DELIVERY_RATE.afterKm)-JOS_PICKUP_DELIVERY_RATE.baseKm-1e-9)));
   const afterExtraKm=Math.max(0,Math.ceil(distanceKm-JOS_PICKUP_DELIVERY_RATE.afterKm-1e-9));
-  const fare=JOS_PICKUP_DELIVERY_RATE.minimum+middleExtraKm*JOS_PICKUP_DELIVERY_RATE.middlePerKm+afterExtraKm*JOS_PICKUP_DELIVERY_RATE.afterPerKm;
+  const fare=distanceKm<=5?JOS_PICKUP_DELIVERY_RATE.firstFiveKmFare:JOS_PICKUP_DELIVERY_RATE.minimum+middleExtraKm*JOS_PICKUP_DELIVERY_RATE.middlePerKm+afterExtraKm*JOS_PICKUP_DELIVERY_RATE.afterPerKm;
   const admin=Math.round(fare*.20),total=fare+admin;josPickupDeliveryLastCalc={distanceKm,fare,admin,total,points,route};
   const detail='Tarif antar jemput — Rp'+fare.toLocaleString('id-ID')+' | Jarak rute '+distanceKm.toFixed(1)+' km';document.getElementById('serviceDetail').value=detail;
-  const estimate=document.getElementById('priceEstimate');if(estimate)estimate.innerHTML='Estimasi total: '+rupiah(total)+'<small>Jarak rute kendaraan: '+distanceKm.toFixed(1)+' km. Tarif jasa: 10 km pertama Rp100.000, km ke-11 s.d. 20 Rp5.000/km, dan setelah 20 km Rp2.500/km. Tarif jasa: '+rupiah(fare)+'. Admin JOS 20%: '+rupiah(admin)+'. Kilometer tambahan dibulatkan ke atas.</small>';
+  const estimate=document.getElementById('priceEstimate');if(estimate)estimate.innerHTML='Estimasi total: '+rupiah(total)+'<small>Jarak rute kendaraan: '+distanceKm.toFixed(1)+' km. Tarif jasa: hingga 5 km Rp50.000; lebih dari 5–10 km Rp100.000; km ke-11 s.d. 20 Rp3.000/km; setelah 20 km Rp2.500/km. Tarif jasa: '+rupiah(fare)+'. Admin JOS 20%: '+rupiah(admin)+'. Kilometer tambahan dibulatkan ke atas.</small>';
   if(box)box.innerHTML='Jarak rute: <b>'+distanceKm.toFixed(1)+' km</b><br>Tarif jasa: <b>'+rupiah(fare)+'</b><br>Admin JOS 20%: <b>'+rupiah(admin)+'</b><br><span style="color:#0878c9">Estimasi total: '+rupiah(total)+'</span>';
   const summary=document.getElementById('selectedChoiceSummary');if(summary)summary.textContent='Tarif otomatis berdasarkan jarak '+distanceKm.toFixed(1)+' km: '+rupiah(fare);return josPickupDeliveryLastCalc;
  }catch(error){josPickupDeliveryLastCalc=null;if(box)box.textContent=error.message;const estimate=document.getElementById('priceEstimate');if(estimate)estimate.textContent='Tarif belum dapat dihitung. Periksa alamat atau coba lagi.';return null;}
