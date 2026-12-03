@@ -625,3 +625,4 @@ jobs:
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+# Friendly public download name for the customer APK: jos-pelanggan.apk
