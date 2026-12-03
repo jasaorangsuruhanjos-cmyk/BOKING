@@ -218,7 +218,7 @@ body.all-services-mode .section-head a{display:none!important}
 .main-drawer{position:fixed;z-index:101;top:0;bottom:0;left:0;width:min(78vw,310px);background:#fff;box-shadow:12px 0 35px #092b4a30;transform:translateX(-105%);transition:transform .28s ease;display:flex;flex-direction:column;padding:18px 14px calc(18px + env(safe-area-inset-bottom));}
 .main-drawer.open{transform:translateX(0)}
 .drawer-head{display:flex;align-items:center;gap:10px;padding:5px 2px 18px;border-bottom:1px solid var(--line)}
-.drawer-logo{width:42px;height:42px;border-radius:13px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:950;font-size:16px;flex:0 0 auto}
+.drawer-logo{width:76px;height:64px;flex:0 0 76px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;border-radius:12px}.drawer-logo img{display:block;width:100%;height:100%;object-fit:contain}
 .drawer-head strong{display:block;font-size:14px;color:var(--ink)}
 .drawer-head small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
 .drawer-head button{margin-left:auto;border:0;border-radius:10px;background:#eff5fa;color:#31516b;width:32px;height:32px;font-size:22px;line-height:1}
@@ -791,7 +791,7 @@ body.jos-order-open .bottom{display:none!important}
 </div>
 <div aria-hidden="true" class="menu-backdrop" id="menuBackdrop"></div>
 <aside aria-hidden="true" aria-label="Menu utama" class="main-drawer" id="mainDrawer">
-<div class="drawer-head"><div class="drawer-logo">JOS</div><div><strong>Menu JOS</strong><small>Solusi Semua Kebutuhan Anda</small></div><button aria-label="Tutup menu" id="closeMainMenu" type="button">×</button></div>
+<div class="drawer-head"><div class="drawer-logo"><img src="jos-menu-logo.jpg" alt="Logo JOS Jasa Orang Suruhan"></div><div><strong>Menu JOS</strong><small>Solusi Semua Kebutuhan Anda</small></div><button aria-label="Tutup menu" id="closeMainMenu" type="button">×</button></div>
 <nav class="drawer-links">
 <button data-drawer="home" type="button"><span>⌂</span>Beranda</button>
 <button data-drawer="services" type="button"><span>▦</span>Layanan</button>
