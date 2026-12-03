@@ -603,11 +603,14 @@ jobs:
               print('Splash screen: single native 3D JOS logo; HTML duplicate disabled')
           PY
 
+      - name: Prepare customer-friendly APK filename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk jos-pelanggan.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: jos-pelanggan-production-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: jos-pelanggan.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -618,7 +621,7 @@ jobs:
           name: JOS Pelanggan Android (Production)
           prerelease: true
           make_latest: false
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: jos-pelanggan.apk
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
