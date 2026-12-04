@@ -845,7 +845,7 @@ body.jos-order-open .bottom{display:none!important}
  <label class="field" for="movingVehicle">Tambahan mobil / transportasi (opsional)</label>
  <select id="movingVehicle" class="mitra-count-select">
   <option value="">Tidak menggunakan tambahan mobil</option>
-  <option value="pickup" data-base="250000" data-per-km="20000">Mobil bak / pickup</option>
+  <option value="pickup" data-base="100000" data-base-km="5" data-per-km="7000">Mobil bak / pickup — Rp100.000 untuk 5 km pertama, lalu Rp7.000/km</option>
   <option value="blindvan" data-base="300000" data-per-km="25000">Blind Van</option>
   <option value="engkelbak" data-base="500000" data-per-km="45000">Engkel bak</option>
   <option value="engkelbox" data-base="550000" data-per-km="50000">Engkel box</option>
@@ -1062,7 +1062,7 @@ async function josCalculateMovingTransport(force=false){
  const status=document.getElementById('movingTransportFareStatus');
  const option=select?.selectedOptions?.[0];
  if(!select?.value){josMovingTransportLastCalc=null;if(status)status.textContent='';return null;}
- const vehicle=select.value,base=Number(option?.dataset?.base||0),perKm=Number(option?.dataset?.perKm||0);
+ const vehicle=select.value,base=Number(option?.dataset?.base||0),baseKm=Number(option?.dataset?.baseKm||10),perKm=Number(option?.dataset?.perKm||0);
  if(!base||!perKm)return null;
  const routeKey=[from?.value.trim(),to?.value.trim()].join('||');
  if(!from?.value.trim()||!to?.value.trim()){
@@ -1081,11 +1081,11 @@ async function josCalculateMovingTransport(force=false){
   if(!response.ok)throw new Error('Layanan pengukur jarak sedang tidak tersedia.');
   const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('Rute kendaraan tidak ditemukan.');
   const distanceKm=data.routes[0].distance/1000;
-  const extraKm=Math.max(0,Math.ceil(distanceKm-10-1e-9));
+  const extraKm=Math.max(0,Math.ceil(distanceKm-baseKm-1e-9));
   const fare=base+extraKm*perKm;
-  josMovingTransportLastCalc={vehicle,routeKey,distanceKm,extraKm,base,perKm,fare};
+  josMovingTransportLastCalc={vehicle,routeKey,distanceKm,extraKm,base,baseKm,perKm,fare};
   const vehicleAdmin=Math.round(fare*.20),vehicleTotal=fare+vehicleAdmin;
-  if(status)status.innerHTML='<b>Jarak kendaraan: '+distanceKm.toFixed(1)+' km</b><br>Tarif dasar (10 km pertama): <b>'+rupiah(base)+'</b><br>'+(extraKm?'Tambahan jarak: <b>'+extraKm+' km × '+rupiah(perKm)+'/km = '+rupiah(extraKm*perKm)+'</b><br>':'Tambahan jarak: <b>Rp0</b><br>')+'Tarif kendaraan / 1 trip: <b>'+rupiah(fare)+'</b><br>Admin JOS 20%: <b>'+rupiah(vehicleAdmin)+'</b><br><span style="color:#0878c9;font-weight:800">Estimasi kendaraan termasuk admin: '+rupiah(vehicleTotal)+'</span>';
+  if(status)status.innerHTML='<b>Jarak kendaraan: '+distanceKm.toFixed(1)+' km</b><br>Tarif dasar ('+baseKm+' km pertama): <b>'+rupiah(base)+'</b><br>'+(extraKm?'Tambahan jarak: <b>'+extraKm+' km × '+rupiah(perKm)+'/km = '+rupiah(extraKm*perKm)+'</b><br>':'Tambahan jarak: <b>Rp0</b><br>')+'Tarif kendaraan / 1 trip: <b>'+rupiah(fare)+'</b><br>Admin JOS 20%: <b>'+rupiah(vehicleAdmin)+'</b><br><span style="color:#0878c9;font-weight:800">Estimasi kendaraan termasuk admin: '+rupiah(vehicleTotal)+'</span>';
   updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
   return josMovingTransportLastCalc;
  }catch(error){
