@@ -708,6 +708,52 @@ body.jos-order-open .bottom{display:none!important}
     #josLaunchSplash { transition: none; }
   }
 </style>
+
+<style id="jos-affiliate-withdrawal-dashboard-style">
+#josAffiliateDashboardView.jos-aff-dashboard{padding:20px 16px 24px;border-radius:24px;background:#fff;border:1px solid #e0eaf3;box-shadow:0 8px 26px rgba(20,65,110,.09)}
+.jos-aff-head{display:flex;align-items:center;gap:10px;margin:0 0 22px}
+.jos-aff-head-icon{font-size:34px;flex:0 0 auto}
+.jos-aff-head h3{font-size:21px;line-height:1.2;margin:0;color:#07569a;flex:1}
+.jos-aff-head .portal-back{white-space:nowrap;padding:11px 15px;border-radius:18px;background:#eaf4fc;color:#07569a;border:0;font-weight:800}
+.jos-aff-withdraw-search{padding:18px 14px 16px;border:2px solid #dce9f4;border-radius:20px;background:#f4f9fe;margin-bottom:18px}
+.jos-aff-withdraw-search h4{font-size:18px;line-height:1.25;color:#0d3559;margin:0 0 14px;display:flex;align-items:center;gap:9px}
+.jos-aff-search-row{display:flex;gap:9px;align-items:stretch}
+.jos-aff-search-row input{min-width:0;flex:1;border:2px solid #c6dced;border-radius:14px;background:#fff;padding:12px 11px;font-size:13px;color:#1b344d}
+.jos-aff-search-row button{border:0;border-radius:14px;background:linear-gradient(145deg,#0879c9,#07569a);color:#fff;padding:0 20px;font-weight:850}
+.jos-aff-search-result{margin-top:12px;padding:12px;border-radius:12px;background:#fff;border:1px solid #dce9f4;font-size:12px;color:#26445f}
+.jos-aff-search-result small{display:block;color:#718398;margin-top:5px}
+.jos-aff-stat-grid{margin:0 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.jos-aff-stat-grid .affiliate-stat{min-width:0;padding:15px 12px;border:1px solid #dce8f3;border-radius:18px;background:#f3f8fd}
+.jos-aff-stat-grid .affiliate-stat small{font-size:12px;line-height:1.3}
+.jos-aff-stat-grid .affiliate-stat strong{display:block;font-size:24px;color:#07569a;margin-top:6px;overflow-wrap:anywhere}
+.jos-aff-withdraw-cta{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 12px;border:0;border-radius:18px;background:linear-gradient(145deg,#0879c9,#07569a);color:#fff;font-size:17px;font-weight:900;box-shadow:0 5px 12px rgba(7,86,154,.2)}
+.jos-aff-withdraw-cta span:first-child{font-size:23px}
+.jos-aff-withdraw-cta span:last-child{font-size:25px}
+.jos-aff-request-form{margin:16px 0;padding:16px;border:1px solid #dce8f3;border-radius:16px;background:#f7fbff}
+.jos-aff-request-form.hidden{display:none!important}
+.jos-aff-form-head{display:flex;justify-content:space-between;align-items:center;color:#17476d;font-size:15px}
+.jos-aff-form-head button{border:0;border-radius:50%;width:30px;height:30px;background:#e6eff7;font-size:20px}
+.jos-aff-request-form p{font-size:12px;color:#60758a}
+.jos-aff-request-form label,.jos-aff-referral-details label{display:block;font-size:12px;font-weight:800;color:#36536d;margin:12px 0 6px}
+.jos-aff-request-form input{width:100%;padding:12px;border:1px solid #d6e3ee;border-radius:11px;background:#fff;font-size:13px}
+.jos-aff-history{margin:24px -16px 0;padding:18px 16px 0;border-top:1px solid #e6edf4}
+.jos-aff-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.jos-aff-history-head h4{font-size:17px;color:#153c60;margin:0}
+.jos-aff-history-head button{border:0;border-radius:16px;background:#eaf4fc;color:#07569a;padding:10px 13px;font-size:12px;font-weight:800;white-space:nowrap}
+.jos-aff-history-table{width:100%;overflow-x:auto;border:1px solid #dce8f3;border-radius:16px;background:#fff}
+.jos-aff-history-table-head,.jos-aff-history-row{min-width:480px;display:grid;grid-template-columns:1.15fr 1fr 1fr 1.15fr;gap:8px;align-items:center;padding:11px 12px}
+.jos-aff-history-table-head{background:#eaf2f9;color:#253d55;font-size:11px;font-weight:900}
+.jos-aff-history-row{border-top:1px solid #e9eff5;font-size:11px;color:#1d344b}
+.jos-aff-history-row>div strong{display:block;font-size:11px}
+.jos-aff-history-row small{display:block;color:#718398;margin-top:4px}
+.jos-aff-status{display:inline-block;padding:6px 8px;border-radius:20px;background:#edf3f8;color:#496175;font-size:10px;font-weight:850;text-align:center}
+.jos-aff-status-sudah_dibayar,.jos-aff-status-disetujui{background:#e4f8eb;color:#159447}
+.jos-aff-status-ditolak{background:#fff0f0;color:#b52a2a}
+.jos-aff-status-sedang_diproses{background:#fff5df;color:#966000}
+.jos-aff-empty{padding:18px 12px;text-align:center;color:#7a8b9b;font-size:12px}
+.jos-aff-referral-details{margin-top:22px}
+@media(max-width:380px){.jos-aff-head h3{font-size:18px}.jos-aff-head-icon{font-size:29px}.jos-aff-withdraw-search h4{font-size:16px}.jos-aff-search-row input{font-size:11px;padding:11px 8px}.jos-aff-search-row button{padding:0 13px}.jos-aff-withdraw-cta{font-size:14px}.jos-aff-stat-grid .affiliate-stat strong{font-size:21px}}
+</style>
 </head>
 <body>
 
@@ -943,24 +989,51 @@ body.jos-order-open .bottom{display:none!important}
   </button>
  </div>
 </div>
-<div id="josAffiliateDashboardView" class="portal-card hidden">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-  <h3 style="margin:0">Dashboard Affiliate JOS</h3>
+<div id="josAffiliateDashboardView" class="portal-card hidden jos-aff-dashboard">
+ <div class="jos-aff-head">
+  <div class="jos-aff-head-icon" aria-hidden="true">🤝</div>
+  <h3>Dashboard Affiliate JOS</h3>
   <button type="button" class="portal-back" onclick="josCloseAffiliateDashboard()">Keluar</button>
  </div>
- <p>Bagikan link referral Anda. Pelanggan yang sudah terikat akan tetap menjadi referral Anda secara permanen.</p>
- <div class="affiliate-stat-grid">
+ <section class="jos-aff-withdraw-search" aria-label="Pencarian pencairan komisi">
+  <h4><span aria-hidden="true">👛</span> Pencairan Komisi Pelanggan</h4>
+  <div class="jos-aff-search-row">
+   <input id="josAffiliateWithdrawSearch" type="search" placeholder="Masukkan No. Req Pencairan (Contoh: REQ-AB12CD34)" autocomplete="off">
+   <button type="button" onclick="josSearchAffiliateWithdrawal()">Cari</button>
+  </div>
+  <div id="josAffiliateWithdrawSearchResult" class="jos-aff-search-result" role="status" hidden></div>
+ </section>
+ <div class="affiliate-stat-grid jos-aff-stat-grid">
   <div class="affiliate-stat"><small>Total pelanggan referral</small><strong id="josAffiliateCustomerCount">0</strong></div>
   <div class="affiliate-stat"><small>Pesanan referral</small><strong id="josAffiliateOrderCount">0</strong></div>
   <div class="affiliate-stat"><small>Total komisi</small><strong id="josAffiliateTotalCommission">Rp0</strong></div>
   <div class="affiliate-stat"><small>Saldo tersedia</small><strong id="josAffiliateAvailableBalance">Rp0</strong></div>
  </div>
- <label style="display:block;font-size:11px;font-weight:800;margin:12px 0 6px">Kode Affiliate</label>
- <div class="affiliate-code" id="josAffiliateReferralCode">Memuat kode...</div>
- <label style="display:block;font-size:11px;font-weight:800;margin:12px 0 6px">Link Affiliate</label>
- <div class="affiliate-code" id="josAffiliateReferralLink">Memuat link...</div>
- <button type="button" class="portal-submit" onclick="josCopyAffiliateLink()">Salin Link Affiliate</button>
- <div class="portal-msg" id="josAffiliateDashboardMsg">Komisi akan tampil setelah integrasi tracking pesanan dan pencatatan komisi diaktifkan.</div>
+ <button type="button" class="jos-aff-withdraw-cta" onclick="josToggleAffiliateWithdrawForm(true)"> <span aria-hidden="true">👛</span> Ajukan Pencairan Komisi <span aria-hidden="true">›</span></button>
+ <form id="josAffiliateWithdrawForm" class="jos-aff-request-form hidden" onsubmit="josSubmitAffiliateWithdrawal(event)">
+  <div class="jos-aff-form-head"><strong>Form Pengajuan Pencairan</strong><button type="button" onclick="josToggleAffiliateWithdrawForm(false)" aria-label="Tutup">×</button></div>
+  <p>Saldo yang dapat diajukan: <strong id="josAffiliateRequestAvailable">Rp0</strong></p>
+  <label for="josAffiliateWithdrawAmount">Jumlah pencairan (Rp)</label>
+  <input id="josAffiliateWithdrawAmount" type="number" min="1" step="1" inputmode="numeric" required placeholder="Masukkan jumlah pencairan">
+  <label for="josAffiliateWithdrawBank">Nama bank / e-wallet</label>
+  <input id="josAffiliateWithdrawBank" required maxlength="80" placeholder="Contoh: BCA / BRI / GoPay">
+  <label for="josAffiliateWithdrawAccount">Nomor rekening / nomor tujuan</label>
+  <input id="josAffiliateWithdrawAccount" required maxlength="80" inputmode="numeric" placeholder="Masukkan nomor rekening">
+  <label for="josAffiliateWithdrawHolder">Nama pemilik rekening</label>
+  <input id="josAffiliateWithdrawHolder" required maxlength="100" placeholder="Sesuai nama rekening">
+  <button type="submit" id="josAffiliateWithdrawSubmit" class="portal-submit">Kirim Pengajuan Pencairan</button>
+  <div id="josAffiliateWithdrawFormMsg" class="portal-msg" role="status"></div>
+ </form>
+ <section class="jos-aff-history">
+  <div class="jos-aff-history-head"><h4>▤ Riwayat Pencairan Komisi</h4><button type="button" id="josAffiliateWithdrawSeeAll" onclick="josToggleAffiliateWithdrawalHistory()">Lihat Semua ›</button></div>
+  <div id="josAffiliateWithdrawHistory" class="jos-aff-history-table"><div class="jos-aff-empty">Memuat riwayat pencairan...</div></div>
+ </section>
+ <div id="josAffiliateDashboardMsg" class="portal-msg">Komisi dihitung 30% dari pendapatan Admin JOS. Pengajuan pencairan diproses manual oleh Admin.</div>
+ <div class="jos-aff-referral-details">
+  <label>Kode Affiliate</label><div class="affiliate-code" id="josAffiliateReferralCode">Memuat kode...</div>
+  <label>Link Affiliate</label><div class="affiliate-code" id="josAffiliateReferralLink">Memuat link...</div>
+  <button type="button" class="portal-submit" onclick="josCopyAffiliateLink()">Salin Link Affiliate</button>
+ </div>
 </div>
 <form id="josCustomerProfileForm" class="customer-profile-grid hidden">
 <label>Foto pelanggan</label><input id="josCustomerAvatarFile" type="file" accept="image/*"/>
@@ -2220,10 +2293,31 @@ josEl('josAffiliateApplyForm')?.addEventListener('submit',async e=>{
  }catch(err){josMsg('josAffiliateApplyMsg','Gagal mengirim pendaftaran: '+err.message,true);}
  finally{btn.disabled=false;btn.textContent='Kirim Pendaftaran Affiliate';}
 });
+function josAffiliateRequestNo(row){
+ return 'REQ-'+String(row.id||'').replace(/-/g,'').slice(0,8).toUpperCase();
+}
+function josAffiliateStatusLabel(status){
+ const labels={menunggu_persetujuan:'Menunggu Persetujuan',disetujui:'Disetujui',sedang_diproses:'Sedang Diproses',sudah_dibayar:'Sudah Dibayar',ditolak:'Ditolak'};
+ return labels[String(status||'').toLowerCase()]||String(status||'Menunggu Persetujuan').replace(/_/g,' ');
+}
+function josAffiliateDate(value){
+ try{return new Date(value).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});}
+ catch(_){return '-';}
+}
+function josAffiliateWithdrawalRow(row){
+ const req=josAffiliateRequestNo(row);
+ return '<div class="jos-aff-history-row"><div><strong>'+req+'</strong><small>'+josAffiliateDate(row.created_at)+'</small></div><strong>'+josAffiliateMoney(Number(row.jumlah||0))+'</strong><span class="jos-aff-status jos-aff-status-'+String(row.status||'').toLowerCase()+'">'+josAffiliateStatusLabel(row.status)+'</span></div>';
+}
+let josAffiliateWithdrawalsCache=[];
+let josAffiliateWithdrawHistoryAll=false;
+let josAffiliateAvailableNow=0;
 async function josOpenAffiliateDashboard(){
  if(!josAffiliateCurrent||josAffiliateCurrent.status_akun!=='aktif'){alert('Akun Affiliate belum aktif.');return;}
  josEl('josCustomerProfileView').classList.add('hidden');
  josEl('josCustomerProfileForm').classList.add('hidden');
+ josEl('josAffiliateEntry').classList.add('hidden');
+ const accountTitle=josEl('josCustomerProfileBox')?.querySelector(':scope > h3');
+ if(accountTitle)accountTitle.classList.add('hidden');
  josEl('josAffiliateDashboardView').classList.remove('hidden');
  const code=josAffiliateCurrent.kode_referral||'';
  const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);
@@ -2235,26 +2329,97 @@ async function josOpenAffiliateDashboard(){
 function josCloseAffiliateDashboard(){
  josEl('josAffiliateDashboardView').classList.add('hidden');
  josEl('josCustomerProfileView').classList.remove('hidden');
+ josEl('josAffiliateEntry').classList.remove('hidden');
+ const accountTitle=josEl('josCustomerProfileBox')?.querySelector(':scope > h3');
+ if(accountTitle)accountTitle.classList.remove('hidden');
 }
 async function josLoadAffiliateStats(){
  if(!josAffiliateCurrent)return;
  try{
   const affId=josAffiliateCurrent.id;
-  const [refs,commissions]=await Promise.all([
+  const [refs,commissions,withdrawals]=await Promise.all([
    josDb.from('jos_affiliate_referrals').select('customer_id',{count:'exact',head:true}).eq('affiliate_id',affId),
-   josDb.from('jos_affiliate_commissions').select('jumlah_komisi,status').eq('affiliate_id',affId)
+   josDb.from('jos_affiliate_commissions').select('jumlah_komisi,status').eq('affiliate_id',affId),
+   josDb.from('jos_affiliate_withdrawals').select('id,jumlah,status,nama_bank,nomor_rekening,nama_pemilik_rekening,created_at').eq('affiliate_id',affId).order('created_at',{ascending:false})
   ]);
-  if(refs.error)throw refs.error;if(commissions.error)throw commissions.error;
+  if(refs.error)throw refs.error;if(commissions.error)throw commissions.error;if(withdrawals.error)throw withdrawals.error;
   const rows=commissions.data||[];
-  const total=rows.reduce((s,r)=>s+Number(r.jumlah_komisi||0),0);
-  const available=rows.filter(r=>r.status==='tersedia').reduce((s,r)=>s+Number(r.jumlah_komisi||0),0);
+  josAffiliateWithdrawalsCache=withdrawals.data||[];
+  const total=rows.reduce((sum,r)=>sum+Number(r.jumlah_komisi||0),0);
+  const availableCommissions=rows.filter(r=>r.status==='tersedia').reduce((sum,r)=>sum+Number(r.jumlah_komisi||0),0);
+  const reserved=josAffiliateWithdrawalsCache.filter(r=>['menunggu_persetujuan','disetujui','sedang_diproses'].includes(String(r.status||'').toLowerCase())).reduce((sum,r)=>sum+Number(r.jumlah||0),0);
+  josAffiliateAvailableNow=Math.max(0,availableCommissions-reserved);
   josEl('josAffiliateCustomerCount').textContent=refs.count||0;
   josEl('josAffiliateOrderCount').textContent=rows.length;
   josEl('josAffiliateTotalCommission').textContent=josAffiliateMoney(total);
-  josEl('josAffiliateAvailableBalance').textContent=josAffiliateMoney(available);  josEl('josAffiliateDashboardMsg').textContent='Komisi dihitung 30% dari pendapatan Admin JOS. Pengajuan pencairan diproses manual oleh Admin.';
+  josEl('josAffiliateAvailableBalance').textContent=josAffiliateMoney(josAffiliateAvailableNow);
+  josEl('josAffiliateRequestAvailable').textContent=josAffiliateMoney(josAffiliateAvailableNow);
+  josEl('josAffiliateDashboardMsg').textContent='Komisi dihitung 30% dari pendapatan Admin JOS. Pengajuan pencairan diproses manual oleh Admin.';
+  josRenderAffiliateWithdrawalHistory();
  }catch(err){
-  josEl('josAffiliateDashboardMsg').textContent='Dashboard referral belum dapat memuat statistik: '+err.message+'. Pastikan tabel Affiliate sudah dibuat di Supabase.';
+  josEl('josAffiliateDashboardMsg').textContent='Dashboard Affiliate belum dapat memuat data: '+err.message;
+  josEl('josAffiliateWithdrawHistory').innerHTML='<div class="jos-aff-empty">Riwayat pencairan belum dapat dimuat.</div>';
  }
+}
+function josRenderAffiliateWithdrawalHistory(){
+ const host=josEl('josAffiliateWithdrawHistory');if(!host)return;
+ const rows=josAffiliateWithdrawHistoryAll?josAffiliateWithdrawalsCache:josAffiliateWithdrawalsCache.slice(0,5);
+ if(!rows.length){host.innerHTML='<div class="jos-aff-empty">Belum ada riwayat pencairan komisi.</div>';return;}
+ host.innerHTML='<div class="jos-aff-history-table-head"><span>No. Req</span><span>Tanggal</span><span>Jumlah</span><span>Status</span></div>'+rows.map(josAffiliateWithdrawalRow).join('');
+ const toggle=josEl('josAffiliateWithdrawSeeAll');
+ if(toggle)toggle.textContent=josAffiliateWithdrawHistoryAll?'Tampilkan Lebih Sedikit':'Lihat Semua ›';
+}
+function josToggleAffiliateWithdrawalHistory(){
+ josAffiliateWithdrawHistoryAll=!josAffiliateWithdrawHistoryAll;josRenderAffiliateWithdrawalHistory();
+}
+function josSearchAffiliateWithdrawal(){
+ const input=josEl('josAffiliateWithdrawSearch');
+ const result=josEl('josAffiliateWithdrawSearchResult');
+ const query=String(input?.value||'').trim().toUpperCase();
+ if(!query){result.hidden=false;result.textContent='Masukkan No. Req pencairan terlebih dahulu.';return;}
+ const found=josAffiliateWithdrawalsCache.find(row=>josAffiliateRequestNo(row)===query);
+ result.hidden=false;
+ if(!found){result.innerHTML='<strong>Nomor request tidak ditemukan.</strong><small>Pastikan No. Req benar dan merupakan pengajuan milik akun Affiliate Anda.</small>';return;}
+ result.innerHTML='<strong>'+josAffiliateRequestNo(found)+'</strong><div>'+josAffiliateDate(found.created_at)+' · '+josAffiliateMoney(Number(found.jumlah||0))+'</div><span class="jos-aff-status jos-aff-status-'+String(found.status||'').toLowerCase()+'">'+josAffiliateStatusLabel(found.status)+'</span>';
+}
+function josToggleAffiliateWithdrawForm(show){
+ const form=josEl('josAffiliateWithdrawForm');if(!form)return;
+ form.classList.toggle('hidden',!show);
+ if(show){
+  josEl('josAffiliateRequestAvailable').textContent=josAffiliateMoney(josAffiliateAvailableNow);
+  form.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+}
+async function josSubmitAffiliateWithdrawal(event){
+ event.preventDefault();
+ if(!josAffiliateCurrent||josAffiliateCurrent.status_akun!=='aktif'){alert('Akun Affiliate belum aktif.');return;}
+ const amount=Number(josVal('josAffiliateWithdrawAmount'));
+ const bank=josVal('josAffiliateWithdrawBank');
+ const account=josVal('josAffiliateWithdrawAccount');
+ const holder=josVal('josAffiliateWithdrawHolder');
+ const button=josEl('josAffiliateWithdrawSubmit');
+ const msg=josEl('josAffiliateWithdrawFormMsg');
+ if(!Number.isFinite(amount)||amount<=0){msg.textContent='Masukkan jumlah pencairan yang valid.';return;}
+ if(amount>josAffiliateAvailableNow){msg.textContent='Jumlah melebihi saldo tersedia ('+josAffiliateMoney(josAffiliateAvailableNow)+').';return;}
+ if(!bank||!account||!holder){msg.textContent='Lengkapi seluruh data rekening pencairan.';return;}
+ button.disabled=true;button.textContent='Mengirim pengajuan...';msg.textContent='';
+ try{
+  const {data,error}=await josDb.from('jos_affiliate_withdrawals').insert({
+   affiliate_id:josAffiliateCurrent.id,jumlah:amount,nama_bank:bank,nomor_rekening:account,nama_pemilik_rekening:holder,status:'menunggu_persetujuan'
+  }).select('id,jumlah,status,nama_bank,nomor_rekening,nama_pemilik_rekening,created_at').single();
+  if(error)throw error;
+  josAffiliateWithdrawalsCache.unshift(data);
+  josEl('josAffiliateWithdrawAmount').value='';
+  josEl('josAffiliateWithdrawBank').value='';
+  josEl('josAffiliateWithdrawAccount').value='';
+  josEl('josAffiliateWithdrawHolder').value='';
+  msg.textContent='Pengajuan berhasil dikirim. No. Req Anda: '+josAffiliateRequestNo(data);
+  await josLoadAffiliateStats();
+  josToggleAffiliateWithdrawForm(false);
+  const search=josEl('josAffiliateWithdrawSearch');if(search)search.value=josAffiliateRequestNo(data);
+  josSearchAffiliateWithdrawal();
+ }catch(err){msg.textContent='Pengajuan belum berhasil: '+(err.message||'Terjadi kesalahan.');}
+ finally{button.disabled=false;button.textContent='Kirim Pengajuan Pencairan';}
 }
 async function josCopyAffiliateLink(){
  if(!josAffiliateLinkToCopy)return;
