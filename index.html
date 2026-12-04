@@ -754,6 +754,15 @@ body.jos-order-open .bottom{display:none!important}
 .jos-aff-referral-details{margin-top:22px}
 @media(max-width:380px){.jos-aff-head h3{font-size:18px}.jos-aff-head-icon{font-size:29px}.jos-aff-withdraw-search h4{font-size:16px}.jos-aff-search-row input{font-size:11px;padding:11px 8px}.jos-aff-search-row button{padding:0 13px}.jos-aff-withdraw-cta{font-size:14px}.jos-aff-stat-grid .affiliate-stat strong{font-size:21px}}
 </style>
+
+<style id="jos-affiliate-stat-icons">
+.jos-aff-stat-grid .affiliate-stat{position:relative;padding-left:48px!important}
+.jos-aff-stat-grid .affiliate-stat:before{position:absolute;left:13px;top:19px;font-size:25px;line-height:1}
+.jos-aff-stat-grid .affiliate-stat:nth-child(1):before{content:"👥"}
+.jos-aff-stat-grid .affiliate-stat:nth-child(2):before{content:"🛒"}
+.jos-aff-stat-grid .affiliate-stat:nth-child(3):before{content:"🪙"}
+.jos-aff-stat-grid .affiliate-stat:nth-child(4):before{content:"👛"}
+</style>
 </head>
 <body>
 
@@ -998,7 +1007,7 @@ body.jos-order-open .bottom{display:none!important}
  <section class="jos-aff-withdraw-search" aria-label="Pencarian pencairan komisi">
   <h4><span aria-hidden="true">👛</span> Pencairan Komisi Pelanggan</h4>
   <div class="jos-aff-search-row">
-   <input id="josAffiliateWithdrawSearch" type="search" placeholder="Masukkan No. Req Pencairan (Contoh: REQ-AB12CD34)" autocomplete="off">
+   <input id="josAffiliateWithdrawSearch" type="search" placeholder="Masukkan No. Req Pencairan (Contoh: REQ-AB12CD34)" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();josSearchAffiliateWithdrawal();}">
    <button type="button" onclick="josSearchAffiliateWithdrawal()">Cari</button>
   </div>
   <div id="josAffiliateWithdrawSearchResult" class="jos-aff-search-result" role="status" hidden></div>
