@@ -1082,10 +1082,12 @@ async function josCalculateMovingTransport(force=false){
   const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('Rute kendaraan tidak ditemukan.');
   const distanceKm=data.routes[0].distance/1000;
   const extraKm=Math.max(0,Math.ceil(distanceKm-baseKm-1e-9));
-  const fare=base+extraKm*perKm;
+  const pickupOverFive=vehicle==='pickup'&&distanceKm>5;
+  const fare=vehicle==='pickup'?(pickupOverFive?Math.ceil(distanceKm-1e-9)*perKm:base):base+extraKm*perKm;
   josMovingTransportLastCalc={vehicle,routeKey,distanceKm,extraKm,base,baseKm,perKm,fare};
   const vehicleAdmin=Math.round(fare*.20),vehicleTotal=fare+vehicleAdmin;
-  if(status)status.innerHTML='<b>Jarak kendaraan: '+distanceKm.toFixed(1)+' km</b><br>Tarif dasar ('+baseKm+' km pertama): <b>'+rupiah(base)+'</b><br>'+(extraKm?'Tambahan jarak: <b>'+extraKm+' km × '+rupiah(perKm)+'/km = '+rupiah(extraKm*perKm)+'</b><br>':'Tambahan jarak: <b>Rp0</b><br>')+'Tarif kendaraan / 1 trip: <b>'+rupiah(fare)+'</b><br>Admin JOS 20%: <b>'+rupiah(vehicleAdmin)+'</b><br><span style="color:#0878c9;font-weight:800">Estimasi kendaraan termasuk admin: '+rupiah(vehicleTotal)+'</span>';
+  const fareBreakdown=vehicle==='pickup'?(pickupOverFive?'Tarif berdasarkan jarak ('+Math.ceil(distanceKm-1e-9)+' km × '+rupiah(perKm)+'/km): <b>'+rupiah(fare)+'</b><br>':'Tarif tetap (maksimal 5 km): <b>'+rupiah(base)+'</b><br>'):'Tarif dasar ('+baseKm+' km pertama): <b>'+rupiah(base)+'</b><br>'+(extraKm?'Tambahan jarak: <b>'+extraKm+' km × '+rupiah(perKm)+'/km = '+rupiah(extraKm*perKm)+'</b><br>':'Tambahan jarak: <b>Rp0</b><br>');
+  if(status)status.innerHTML='<b>Jarak kendaraan: '+distanceKm.toFixed(1)+' km</b><br>'+fareBreakdown+'Tarif kendaraan / 1 trip: <b>'+rupiah(fare)+'</b><br>Admin JOS 20%: <b>'+rupiah(vehicleAdmin)+'</b><br><span style="color:#0878c9;font-weight:800">Estimasi kendaraan termasuk admin: '+rupiah(vehicleTotal)+'</span>';
   updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
   return josMovingTransportLastCalc;
  }catch(error){
