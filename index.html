@@ -1199,7 +1199,7 @@ function updateOrderEstimate(option){
  if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;} const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
  estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Subtotal: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+') + biaya admin JOS 20% ('+rupiah(pricing.admin)+').'+extra+'</small>';
 }
-document.getElementById('mitraCount')?.addEventListener('change',()=>updateOrderEstimate(document.getElementById('serviceDetail')?.value||''));
+document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);updateOrderEstimate(detail);});
 document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');});
 ['movingPacking','grassMachine'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>updateOrderEstimate(document.getElementById('serviceDetail')?.value||'')));
 
@@ -1216,7 +1216,7 @@ const JOS_SERVICE_OPTIONS={
 'Instalasi Listrik':['Pemeriksaan / perbaikan instalasi — Rp200.000 per mitra','Pemasangan instalasi baru — Rp250.000 per mitra'],
 'Taman & Landscaping':['Perawatan ringan — Rp150.000 per mitra','Penataan taman sedang — Rp250.000 per mitra','Landscaping / pekerjaan besar — Rp400.000 per mitra'],
 'Service Elektronik':['Pengecekan / diagnosa AC — Rp100.000 per unit','Cuci AC 0,5–1 PK — Rp90.000 per unit','Cuci AC 1,5–2 PK — Rp120.000 per unit','Perbaikan AC — Rp150.000 per unit (sparepart terpisah)','Service kulkas — Rp175.000 per unit (sparepart terpisah)','Service mesin cuci — Rp175.000 per unit (sparepart terpisah)','Service TV — Rp200.000 per unit (sparepart terpisah)','Service HP — Rp150.000 per unit (sparepart terpisah)','Service kipas angin — Rp100.000 per unit','Service komputer / laptop — Rp175.000 per unit (sparepart terpisah)','Service perangkat lainnya — Rp200.000 per unit'],
-'Pengecatan':['Pengecatan ringan — Rp150.000 per mitra','Pengecatan sedang — Rp250.000 per mitra','Pengecatan besar — Rp300.000 per mitra'],
+'Pengecatan':['Pengecatan ringan — Rp150.000 per mitra (minimal 1 mitra)','Pengecatan sedang — Rp200.000 per mitra (minimal 2 mitra)','Pengecatan besar — Rp200.000 per mitra (minimal 3 mitra)'],
 'Perbaikan Perabot':['Perbaikan ringan — Rp100.000 per mitra','Perbaikan sedang — Rp175.000 per mitra','Perbaikan berat — Rp300.000 per mitra'],
 'Jasa Packing':['Packing sedikit — Rp125.000 per mitra','Packing sedang — Rp200.000 per mitra','Packing banyak — Rp300.000 per mitra'],
 'Jasa Antar Jemput':['Hanya antar / drop — Rp75.000','Hanya jemput / pickup — Rp75.000','Antar lalu kembali pada waktu ditentukan — Rp125.000','Antar jemput pulang-pergi, menunggu maksimal 5 jam — Rp150.000','Tambahan waktu tunggu setelah 5 jam — Rp20.000 per jam'],
@@ -1253,6 +1253,15 @@ function josApplyMovingMitraRule(option){
  if(one){one.hidden=minimumTwo;one.disabled=minimumTwo;}
  if(minimumTwo && Number(select.value)<2)select.value='2';
  if(!minimumTwo && one){one.hidden=false;one.disabled=false;}
+}
+
+function josApplyPaintingMitraRule(option){
+ const select=document.getElementById('mitraCount');
+ if(!select)return;
+ const painting=selectedService?.dataset?.name==='Pengecatan';
+ const min=painting&&/Pengecatan besar/i.test(option||'')?3:(painting&&/Pengecatan sedang/i.test(option||'')?2:1);
+ select.min=String(min);
+ if(Number(select.value||1)<min)select.value=String(min);
 }
 function openSheet(card){
  selectedService=card;
@@ -1300,6 +1309,7 @@ function openSheet(card){
    document.getElementById('serviceDetail').value=isRequest?(option+' | Permintaan pelanggan: '+requestText):option;
    document.getElementById('selectedChoiceSummary').textContent=isRequest?('Permintaan: '+requestText+' | Tarif: '+option):('Pilihan: '+option);
    josApplyMovingMitraRule(option);
+   josApplyPaintingMitraRule(option);
    if(serviceName==='Potong Rumput'){
     const machine=document.getElementById('grassMachine');
     const mandatory=/area besar/i.test(option);
