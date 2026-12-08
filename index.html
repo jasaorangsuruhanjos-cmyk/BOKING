@@ -876,7 +876,7 @@ body.jos-order-open .bottom{display:none!important}
   <input id="grassMachine" type="checkbox" style="width:17px;height:17px">
   Tambahan sewa mesin potong rumput — Rp75.000
  </label>
- <p class="choice-hint">Untuk area besar, sewa mesin wajib dan otomatis dihitung. Untuk area sedang, dapat dipilih bila diperlukan.</p>
+ <p class="choice-hint">Sewa mesin opsional untuk semua ukuran area. Biaya tambahan Rp75.000 jika dipilih.</p>
 </div>
 <div id="pickupDeliveryAddressFields" hidden>
  <div style="margin:12px 0 8px;padding:12px;border:1px solid #cfe2f1;border-radius:13px;background:#f4f9fe">
@@ -1128,8 +1128,8 @@ function josGetOrderPricing(option, mitraCount){
   if(packing)breakdown+=' + packing '+rupiah(packing)+' ('+rupiah(75000)+' × '+qty+' mitra)';
  }
  if(selectedService?.dataset?.name==='Potong Rumput'){
-  const large=/area besar/i.test(option),machine=large?75000:(document.getElementById('grassMachine')?.checked?75000:0);
-  if(machine){subtotal+=machine;breakdown+=' + sewa mesin '+rupiah(machine);}
+  const machine=document.getElementById('grassMachine')?.checked?75000:0;
+  if(machine){subtotal+=machine;breakdown+=' + sewa mesin '+rupiah(machine)+' (opsional)';}
  }
  const admin=Math.round(subtotal*.20);
  return {subtotal,admin,total:subtotal+admin,breakdown,notes,unitQty:qty,mitraFee};
@@ -1199,7 +1199,7 @@ function updateOrderEstimate(option){
  if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;} const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
  estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Subtotal: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+') + biaya admin JOS 20% ('+rupiah(pricing.admin)+').'+extra+'</small>';
 }
-document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);updateOrderEstimate(detail);});
+document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
 document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');});
 ['movingPacking','grassMachine'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>updateOrderEstimate(document.getElementById('serviceDetail')?.value||'')));
 
@@ -1207,7 +1207,7 @@ const JOS_SERVICE_OPTIONS={
 'Pindahan & Angkut Barang':[],
 'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp150.000 per mitra','Hanya muat — sedang — Rp200.000 per mitra','Hanya muat — banyak / berat — Rp250.000 per mitra','Hanya bongkar — sedikit — Rp150.000 per mitra','Hanya bongkar — sedang — Rp200.000 per mitra','Hanya bongkar — banyak / berat — Rp250.000 per mitra','Bongkar muat — sedikit — Rp200.000 per mitra','Bongkar muat — sedang — Rp250.000 per mitra','Bongkar muat — banyak / berat — Rp350.000 per mitra'],
 'Cleaning Service':['Cleaning kos — Rp150.000 per mitra','Cleaning rumah / kantor — area kecil — Rp150.000 per mitra','Cleaning rumah / kantor — area sedang — Rp200.000 per mitra','Cleaning rumah / kantor — area besar — Rp250.000 per mitra'],
-'Potong Rumput':['Area kecil — Rp150.000 per mitra (tanpa mesin)','Area sedang — Rp200.000 per mitra (opsional sewa mesin Rp75.000)','Area besar — Rp300.000 per mitra (wajib sewa mesin Rp75.000)'],
+'Potong Rumput':['Area kecil — Rp150.000 per mitra','Area sedang — Rp200.000 per mitra (minimal 2 mitra)','Area besar — Rp200.000 per mitra (minimal 3 mitra)'],
 'Pertukangan':['Pekerjaan ringan — Rp150.000 per mitra','Pekerjaan sedang — Rp225.000 per mitra','Pekerjaan berat — Rp350.000 per mitra'],
 'Kusen, Jendela & Aluminium':['Tukang — Rp250.000 per mitra (maks. 8 jam)','Helper — Rp200.000 per mitra (maks. 8 jam)','Borongan — survei Rp100.000 + admin 20% (biaya survei tidak dapat dikembalikan)','Lembur tukang — tambahan Rp20.000 per jam','Lembur helper — tambahan Rp15.000 per jam'],
 'Cuci Toren Air':['300 liter (kecil) — Rp125.000 per toren','510–650 liter (sedang) — Rp150.000 per toren','700–1.100 liter (besar) — Rp200.000 per toren','1.150–1.600 liter (super) — Rp250.000 per toren','1.650–2.200 liter (super besar) — Rp300.000 per toren','2.250–3.300 liter (jumbo) — Rp350.000 per toren','3.350–4.300 liter (super jumbo) — Rp400.000 per toren','4.350–5.300 liter (super jumbo XXL) — Rp450.000 per toren'],
@@ -1218,7 +1218,7 @@ const JOS_SERVICE_OPTIONS={
 'Service Elektronik':['Pengecekan / diagnosa AC — Rp100.000 per unit','Cuci AC 0,5–1 PK — Rp90.000 per unit','Cuci AC 1,5–2 PK — Rp120.000 per unit','Perbaikan AC — Rp150.000 per unit (sparepart terpisah)','Service kulkas — Rp175.000 per unit (sparepart terpisah)','Service mesin cuci — Rp175.000 per unit (sparepart terpisah)','Service TV — Rp200.000 per unit (sparepart terpisah)','Service HP — Rp150.000 per unit (sparepart terpisah)','Service kipas angin — Rp100.000 per unit','Service komputer / laptop — Rp175.000 per unit (sparepart terpisah)','Service perangkat lainnya — Rp200.000 per unit'],
 'Pengecatan':['Pengecatan ringan — Rp150.000 per mitra (minimal 1 mitra)','Pengecatan sedang — Rp200.000 per mitra (minimal 2 mitra)','Pengecatan besar — Rp200.000 per mitra (minimal 3 mitra)'],
 'Perbaikan Perabot':['Perbaikan ringan — Rp100.000 per mitra','Perbaikan sedang — Rp175.000 per mitra','Perbaikan berat — Rp300.000 per mitra'],
-'Jasa Packing':['Packing sedikit — Rp125.000 per mitra','Packing sedang — Rp200.000 per mitra','Packing banyak — Rp300.000 per mitra'],
+'Jasa Packing':['Packing sedikit — Rp125.000 per mitra','Packing sedang — Rp150.000 per mitra (minimal 2 mitra)','Packing banyak — Rp200.000 per mitra (minimal 3 mitra)'],
 'Jasa Antar Jemput':['Hanya antar / drop — Rp75.000','Hanya jemput / pickup — Rp75.000','Antar lalu kembali pada waktu ditentukan — Rp125.000','Antar jemput pulang-pergi, menunggu maksimal 5 jam — Rp150.000','Tambahan waktu tunggu setelah 5 jam — Rp20.000 per jam'],
 'Jasa Belanja':['Antar barang ke kurir — Rp30.000','Pengantaran 0–5 km — Rp30.000','Pengantaran 6–15 km — Rp50.000','Pengantaran 16–25 km — Rp80.000','Pengantaran 16–25 km — Rp80.000'],
 'Jasa Antri':['Antrean singkat — Rp75.000','Antrean sedang — Rp100.000','Antrean lama — Rp150.000'],
@@ -1260,6 +1260,26 @@ function josApplyPaintingMitraRule(option){
  if(!select)return;
  const painting=selectedService?.dataset?.name==='Pengecatan';
  const min=painting&&/Pengecatan besar/i.test(option||'')?3:(painting&&/Pengecatan sedang/i.test(option||'')?2:1);
+ select.min=String(min);
+ if(Number(select.value||1)<min)select.value=String(min);
+}
+
+function josApplyCategoryMitraRule(option){
+ const select=document.getElementById('mitraCount');
+ if(!select)return;
+ const service=selectedService?.dataset?.name||'';
+ let min=1;
+ if(service==='Jasa Packing'){
+  if(/Packing banyak/i.test(option||''))min=3;
+  else if(/Packing sedang/i.test(option||''))min=2;
+ }else if(service==='Potong Rumput'){
+  if(/Area besar/i.test(option||''))min=3;
+  else if(/Area sedang/i.test(option||''))min=2;
+ }
+ Array.from(select.options).forEach(o=>{
+  const value=Number(o.value);
+  if(value>=1&&value<=10){o.hidden=value<min;o.disabled=value<min;}
+ });
  select.min=String(min);
  if(Number(select.value||1)<min)select.value=String(min);
 }
@@ -1310,11 +1330,11 @@ function openSheet(card){
    document.getElementById('selectedChoiceSummary').textContent=isRequest?('Permintaan: '+requestText+' | Tarif: '+option):('Pilihan: '+option);
    josApplyMovingMitraRule(option);
    josApplyPaintingMitraRule(option);
+   josApplyCategoryMitraRule(option);
    if(serviceName==='Potong Rumput'){
     const machine=document.getElementById('grassMachine');
-    const mandatory=/area besar/i.test(option);
-    machine.checked=mandatory;
-    machine.disabled=mandatory;
+    machine.checked=false;
+    machine.disabled=false;
    }
    updateOrderEstimate(option);choices.hidden=true;toggle.setAttribute('aria-expanded','false');
    toggle.firstChild.textContent=option;
@@ -1326,6 +1346,7 @@ function openSheet(card){
  document.getElementById('mitraCount').hidden=noWorker;
  document.getElementById('mitraCount').value='1';
  josApplyMovingMitraRule('');
+ josApplyCategoryMitraRule('');
  document.getElementById('serviceDetail').value='';
  document.getElementById('jobDate').value='';document.getElementById('jobTime').value='';
  document.getElementById('jobNote').value='';
