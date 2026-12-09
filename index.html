@@ -1357,9 +1357,6 @@ function openSheet(card){
   });
   choices.appendChild(chip);
  });
- const noWorker=serviceName==='Pijat Relaksasi'||serviceName==='Caregiver / Pendamping Pasien RS';
- document.querySelector('label[for="mitraCount"]').hidden=noWorker;
- document.getElementById('mitraCount').hidden=noWorker;
  document.getElementById('mitraCount').value='1';
  josConfigureMitraSelector(serviceName,'');
  josApplyMovingMitraRule('');
