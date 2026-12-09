@@ -1276,9 +1276,10 @@ function josApplyCategoryMitraRule(option){
  if(!select)return;
  const match=(option||'').match(/minimal (\d+) mitra/i);
  const min=match?Math.max(1,Math.min(10,Number(match[1]))):1;
+ const max=Math.max(1,Math.min(10,Number(select.dataset.josMax||10)));
  Array.from(select.options).forEach(o=>{
   const value=Number(o.value);
-  if(value>=1&&value<=10){o.hidden=value<min;o.disabled=value<min;}
+  if(value>=1&&value<=10){o.hidden=value<min||value>max;o.disabled=value<min||value>max;}
  });
  select.min=String(min);
  if(Number(select.value||1)<min)select.value=String(min);
@@ -1293,7 +1294,7 @@ function josConfigureMitraSelector(serviceName, option=''){
  if(serviceName==='Jasa Cuci AC'){labelText='Jumlah unit yang mau dicuci';unit='unit';}
  if(serviceName==='Instalasi Listrik'){if(/Pemasangan instalasi baru/i.test(option||'')){labelText='Jumlah titik instalasi';unit='titik';}else visible=false;}
  if(serviceName==='Pijat Relaksasi')visible=false;
- label.textContent=labelText;label.hidden=!visible;select.hidden=!visible;
+ label.textContent=labelText;label.hidden=!visible;select.hidden=!visible;select.dataset.josMax=String(max);
  Array.from(select.options).forEach(o=>{const n=Number(o.value);o.hidden=n>max;o.disabled=n>max;o.textContent=n+' '+unit;});
  select.value='1';
 }
