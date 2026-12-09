@@ -935,6 +935,31 @@ body.jos-order-open .bottom{display:none!important}
 </div>
 </div>
 <div class="toast" id="toast"></div>
+<style id="jos-service-info-popup-style">
+#josServiceInfoPopup{position:fixed;inset:0;z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,25,45,.58);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease;font-family:Arial,Helvetica,sans-serif}
+#josServiceInfoPopup.show{opacity:1;visibility:visible;pointer-events:auto}
+#josServiceInfoPopup .jos-service-info-card{position:relative;width:min(440px,100%);max-height:min(86vh,720px);overflow-y:auto;padding:22px 20px 18px;border:2px solid #168de0;border-radius:25px;background:linear-gradient(145deg,#fff 0%,#eef7ff 100%);box-shadow:0 0 0 5px rgba(255,255,255,.8),0 18px 55px rgba(0,35,75,.35);text-align:center;transform:scale(.96);transition:transform .22s ease}
+#josServiceInfoPopup.show .jos-service-info-card{transform:scale(1)}
+#josServiceInfoPopup .jos-service-info-close{position:absolute;right:12px;top:12px;width:34px;height:34px;border:0;border-radius:50%;background:#e7f1fb;color:#344b60;font-size:25px;line-height:1;cursor:pointer}
+#josServiceInfoPopup .jos-service-info-icon{font-size:48px;line-height:1.2;margin:4px auto 8px}
+#josServiceInfoPopup h2{margin:0 auto 14px;padding:10px 14px;border-radius:15px;background:linear-gradient(135deg,#159be7,#07569a);color:#fff;font-size:clamp(18px,5vw,23px);font-weight:900}
+#josServiceInfoPopup .jos-service-info-message{margin:0 0 14px;padding:17px 13px;border:1px solid #d6eafa;border-radius:17px;background:#fff;color:#172b43;font-size:clamp(16px,4.3vw,19px);line-height:1.55}
+#josServiceInfoPopup .jos-service-info-note{margin:0 0 16px;padding:13px;border-radius:14px;background:#e6f3ff;color:#174b77;font-size:14px;line-height:1.5}
+#josServiceInfoPopup .jos-service-info-thanks{margin:0 0 16px;color:#24384d;font-size:14px;line-height:1.5}
+#josServiceInfoPopup .jos-service-info-ok{width:min(280px,100%);border:0;border-radius:30px;padding:13px 18px;background:linear-gradient(135deg,#159be7,#07569a);color:#fff;font-size:17px;font-weight:900;box-shadow:0 4px 0 #064a83;cursor:pointer}
+@media(max-width:380px){#josServiceInfoPopup{padding:14px}#josServiceInfoPopup .jos-service-info-card{padding:20px 14px 16px}}
+</style>
+<div id="josServiceInfoPopup" role="dialog" aria-modal="true" aria-labelledby="josServiceInfoTitle" aria-hidden="true">
+ <div class="jos-service-info-card">
+  <button type="button" class="jos-service-info-close" id="josServiceInfoClose" aria-label="Tutup">×</button>
+  <div class="jos-service-info-icon" aria-hidden="true">📢</div>
+  <h2 id="josServiceInfoTitle">Informasi Layanan</h2>
+  <p class="jos-service-info-message">⚠️ Layanan <strong style="color:#07569a">Pijat Relaksasi</strong> sedang dalam proses pencarian mitra yang kompeten.</p>
+  <p class="jos-service-info-note">⏳ Mohon maaf, layanan ini untuk sementara belum dapat diakses.</p>
+  <p class="jos-service-info-thanks">Terima kasih atas pengertian dan dukungannya. 🙏</p>
+  <button type="button" class="jos-service-info-ok" id="josServiceInfoOk">Tutup</button>
+ </div>
+</div>
 <section class="portal-layer" id="josPortalCustomer"><div class="portal-wrap">
 <div class="portal-top"><h2>👤 Akun JOS Pelanggan</h2></div>
 <div class="portal-card" id="josCustomerAuthBox"><h3 id="josCustomerAuthTitle">Login Pelanggan</h3><form id="josCustomerAuthForm"><div class="hidden" id="josCustomerNameWrap"><label>Nama lengkap</label><input autocomplete="name" id="josCustomerRegName"/></div><label>Email</label><input autocomplete="email" id="josCustomerEmail" required="" type="email"/><label>Password</label><input id="josCustomerPassword" minlength="8" required="" type="password"/><div class="hidden" id="josCustomerWaWrap"><label>Nomor WhatsApp</label><input id="josCustomerWA" placeholder="08xxxxxxxxxx" type="tel"/></div><button type="submit" class="portal-submit" id="josCustomerAuthSubmit">Login Pelanggan</button><button type="button" class="portal-submit" id="josCustomerGoogleLogin" style="margin-top:9px;background:#fff;color:#263238;border:1px solid #d5e0e8;display:flex;align-items:center;justify-content:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.4 37.97 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg><span>Masuk dengan Google</span></button></form><p><a href="#" id="josCustomerToggleAuth">Belum punya akun? Daftar pelanggan</a></p><p style="margin:7px 0 0"><a href="#" id="josCustomerResetPassword" onclick="event.preventDefault();if(typeof josResetPassword==='function'){josResetPassword('customer')}else{const m=document.getElementById('josCustomerAuthMsg');if(m)m.textContent='Fitur pemulihan belum siap. Muat ulang halaman dan coba lagi.'}" style="color:#1456a0;text-decoration:underline;cursor:pointer;touch-action:manipulation">Lupa password?</a></p><div class="portal-msg" id="josCustomerAuthMsg" role="status"></div><div class="auth-recovery-actions"><div id="josCustomerResendCountdown" class="portal-msg" hidden></div><button type="button" id="josCustomerResendVerify" class="portal-submit" style="margin-top:8px" hidden disabled>Kirim ulang email verifikasi</button></div></div>
@@ -1299,7 +1324,7 @@ function josConfigureMitraSelector(serviceName, option=''){
  select.value='1';
 }
 function openSheet(card){
- if(card?.dataset?.name==='Pijat Relaksasi'){toast('Pijat Relaksasi sedang dalam proses pencarian mitra yang kompeten. Layanan belum dapat dipesan.');return;}
+ if(card?.dataset?.name==='Pijat Relaksasi'){josShowServiceInfoPopup();return;}
  selectedService=card;
  const serviceName=card.dataset.name;
  document.getElementById('sheetTitle').textContent=serviceName;
@@ -3657,6 +3682,29 @@ document.addEventListener('click',event=>{
  window.addEventListener('focus',refresh);
  refresh();
  setInterval(refresh,5000);
+})();
+</script>
+<script id="jos-service-info-popup-script">
+(function(){
+ const popup=document.getElementById('josServiceInfoPopup');
+ const close=document.getElementById('josServiceInfoClose');
+ const ok=document.getElementById('josServiceInfoOk');
+ if(!popup||!close||!ok)return;
+ window.josShowServiceInfoPopup=function(){
+  popup.classList.add('show');
+  popup.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  close.focus();
+ };
+ function hide(){
+  popup.classList.remove('show');
+  popup.setAttribute('aria-hidden','true');
+  document.body.style.overflow='';
+ }
+ close.addEventListener('click',hide);
+ ok.addEventListener('click',hide);
+ popup.addEventListener('click',function(event){if(event.target===popup)hide();});
+ document.addEventListener('keydown',function(event){if(event.key==='Escape'&&popup.classList.contains('show'))hide();});
 })();
 </script>
 </body>
