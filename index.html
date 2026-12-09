@@ -1105,7 +1105,7 @@ let recommendationAutoTimer=setInterval(()=>{
 function rupiah(n){return 'Rp'+Math.round(n).toLocaleString('id-ID')}
 function josGetOrderPricing(option, mitraCount){
  if(!option)return null;
- const match=String(option).match(/Rp\\s*([\\d.,]+)/i);
+ const match=String(option).match(/Rp\s*([\\d.,]+)/i);
  if(!match)return null;
  const price=Number(match[1].replace(/[^0-9]/g,''));
  if(!Number.isFinite(price)||price<=0)return null;
@@ -1116,13 +1116,13 @@ function josGetOrderPricing(option, mitraCount){
   return {subtotal:price,admin,total:price+admin,breakdown:rupiah(price)+' untuk rute '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee:price};
  }
  const qty=Math.max(1,Math.min(10,Number(mitraCount)||1));
- const perMitra=/per\\s+mitra/i.test(option),perAcUnit=serviceName==='Jasa Cuci AC';
+ const perMitra=/per\s+mitra/i.test(option),perAcUnit=serviceName==='Jasa Cuci AC';
  const driverDays=serviceName==='Jasa Supir'&&/keluar kota/i.test(option);
  const installPoints=serviceName==='Instalasi Listrik'&&/Pemasangan instalasi baru/i.test(option);
  const qtyBased=perMitra||perAcUnit||driverDays||installPoints;
  let subtotal=price*(qtyBased?qty:1),mitraFee=perMitra?price:null;
  let breakdown=rupiah(price)+(perMitra?' × '+qty+' mitra':perAcUnit?' × '+qty+' unit':driverDays?' × '+qty+' hari':installPoints?' × '+qty+' titik':' (tarif pilihan)'),notes=[];
- if(/mulai\\s+Rp/i.test(option)||/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
+ if(/mulai\s+Rp/i.test(option)||/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
  if(installPoints){subtotal=qty<=5?qty*80000:400000+(qty-5)*50000;breakdown=qty<=5?qty+' titik × Rp80.000':'5 titik × Rp80.000 + '+(qty-5)+' titik × Rp50.000';}
  if(serviceName==='Jasa Supir'&&driverDays)breakdown=rupiah(price)+' × '+qty+' hari';
  if(serviceName==='Pindahan & Angkut Barang'){
