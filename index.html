@@ -799,7 +799,7 @@ body.jos-order-open .bottom{display:none!important}
 <div class="section-head" id="services"><h2>Rekomendasi untukmu</h2><a href="#" onclick="showAll();return false">Lihat semua</a></div>
 <section class="cards" id="cards">
 <article class="service" data-category="Pindahan &amp; Angkut Barang" data-desc="Pindahan kos, rumah, kantor; angkut barang dan pilihan jumlah mitra." data-detail="Kos/kosan — Rp125.000 per mitra (promo); Rumah — Rp200.000 per mitra; Kantor — Rp250.000 per mitra; pilihan tambahan mobil/transportasi tersedia di formulir pesanan; packing tambahan dihitung per mitra." data-emoji="🚚" data-name="Pindahan &amp; Angkut Barang"><div class="service-art">🚚</div><div class="service-info"><h3>Pindahan &amp; Angkut Barang</h3><p>Pindahan kos, rumah, kantor; angkut barang dan pilihan jumlah mitra.</p><div class="service-bottom"><span class="price">Mulai Rp125.000</span><button aria-label="Lihat detail Pindahan &amp; Angkut Barang" class="add">+</button></div></div></article>
-<article class="service" data-category="Bongkar Muat / TKBM" data-desc="Tenaga kerja bongkar, muat, dan angkut barang." data-detail="Hanya muat/bongkar sedikit — Rp150.000/orang; sedang — Rp200.000/orang; banyak — Rp250.000/orang; Muat &amp; bongkar sedikit — Rp200.000/orang; sedang — Rp250.000/orang; banyak — Rp350.000/orang. Admin 20% ditambahkan." data-emoji="📦" data-name="Bongkar Muat / TKBM"><div class="service-art">📦</div><div class="service-info"><h3>Bongkar Muat / TKBM</h3><p>Tenaga kerja bongkar, muat, dan angkut barang.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Bongkar Muat / TKBM" class="add">+</button></div></div></article>
+<article class="service" data-category="Bongkar Muat / TKBM" data-desc="Tenaga kerja bongkar, muat, dan angkut barang." data-detail="Hanya muat: sedikit Rp125.000/mitra, sedang Rp150.000/mitra (min. 2), banyak Rp150.000/mitra (min. 3). Hanya bongkar: sedikit Rp125.000/mitra, sedang Rp150.000/mitra (min. 2), banyak Rp150.000/mitra (min. 3). Bongkar muat: sedikit Rp150.000/mitra, sedang Rp200.000/mitra (min. 2), banyak Rp250.000/mitra (min. 4). Admin 20% ditambahkan." data-emoji="📦" data-name="Bongkar Muat / TKBM"><div class="service-art">📦</div><div class="service-info"><h3>Bongkar Muat / TKBM</h3><p>Tenaga kerja bongkar, muat, dan angkut barang.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Bongkar Muat / TKBM" class="add">+</button></div></div></article>
 <article class="service" data-category="Cleaning Service" data-desc="Pembersihan rumah, kamar, kantor, dan area lainnya." data-detail="Pilih jumlah mitra 1–10 orang dan jelaskan luas/kondisi area. Tarif dasar mengikuti tingkat pekerjaan; pilih tarif tetap sesuai ukuran area. Admin 20%." data-emoji="🧹" data-name="Cleaning Service"><div class="service-art">🧹</div><div class="service-info"><h3>Cleaning Service</h3><p>Pembersihan rumah, kamar, kantor, dan area lainnya.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Cleaning Service" class="add">+</button></div></div></article>
 <article class="service" data-category="Potong Rumput" data-desc="Potong rumput dan merapikan halaman atau kebun." data-detail="Pilih ukuran/luas area dan kondisi rumput; tersedia pilihan tarif tetap sesuai ukuran area." data-emoji="🌿" data-name="Potong Rumput"><div class="service-art">🌿</div><div class="service-info"><h3>Potong Rumput</h3><p>Potong rumput dan merapikan halaman atau kebun.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Potong Rumput" class="add">+</button></div></div></article>
 <article class="service" data-category="Pertukangan" data-desc="Perbaikan ringan, pemasangan, dan pekerjaan pertukangan rumah." data-detail="Perbaikan ringan — Rp120.000; pemasangan rak/gantungan — Rp120.000; perbaikan engsel pintu — Rp120.000; perbaikan pintu/jendela — Rp180.000; pemasangan perlengkapan rumah — Rp180.000. Material belum termasuk; admin konfirmasi pekerjaan khusus." data-emoji="🔨" data-name="Pertukangan"><div class="service-art">🔨</div><div class="service-info"><h3>Pertukangan</h3><p>Perbaikan ringan, pemasangan, dan pekerjaan pertukangan rumah.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Pertukangan" class="add">+</button></div></div></article>
@@ -1205,7 +1205,7 @@ document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpda
 
 const JOS_SERVICE_OPTIONS={
 'Pindahan & Angkut Barang':[],
-'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp150.000 per mitra','Hanya muat — sedang — Rp200.000 per mitra','Hanya muat — banyak / berat — Rp250.000 per mitra','Hanya bongkar — sedikit — Rp150.000 per mitra','Hanya bongkar — sedang — Rp200.000 per mitra','Hanya bongkar — banyak / berat — Rp250.000 per mitra','Bongkar muat — sedikit — Rp200.000 per mitra','Bongkar muat — sedang — Rp250.000 per mitra','Bongkar muat — banyak / berat — Rp350.000 per mitra'],
+'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp125.000 per mitra','Hanya muat — sedang — Rp150.000 per mitra (minimal 2 mitra)','Hanya muat — banyak — Rp150.000 per mitra (minimal 3 mitra)','Hanya bongkar — sedikit — Rp125.000 per mitra','Hanya bongkar — sedang — Rp150.000 per mitra (minimal 2 mitra)','Hanya bongkar — banyak — Rp150.000 per mitra (minimal 3 mitra)','Bongkar muat — sedikit — Rp150.000 per mitra','Bongkar muat — sedang — Rp200.000 per mitra (minimal 2 mitra)','Bongkar muat — banyak — Rp250.000 per mitra (minimal 4 mitra)'],
 'Cleaning Service':['Cleaning kos — Rp150.000 per mitra','Cleaning rumah / kantor — area kecil — Rp150.000 per mitra','Cleaning rumah / kantor — area sedang — Rp200.000 per mitra','Cleaning rumah / kantor — area besar — Rp250.000 per mitra'],
 'Potong Rumput':['Area kecil — Rp150.000 per mitra','Area sedang — Rp200.000 per mitra (minimal 2 mitra)','Area besar — Rp200.000 per mitra (minimal 3 mitra)'],
 'Pertukangan':['Pekerjaan ringan — Rp150.000 per mitra','Pekerjaan sedang — Rp225.000 per mitra','Pekerjaan berat — Rp350.000 per mitra'],
@@ -1237,22 +1237,25 @@ function josMovingOptions(){
  return [
   kos,
   'Pindah rumah — Kecil — Rp150.000 per mitra',
-  'Pindah rumah — Sedang — Rp200.000 per mitra',
-  'Pindah rumah — Besar — Rp250.000 per mitra',
+  'Pindah rumah — Sedang — Rp200.000 per mitra (minimal 2 mitra)',
+  'Pindah rumah — Besar — Rp200.000 per mitra (minimal 3 mitra)',
   'Pindahan kantor — Kecil — Rp200.000 per mitra',
-  'Pindahan kantor — Sedang — Rp250.000 per mitra',
-  'Pindahan kantor — Besar — Rp300.000 per mitra'
+  'Pindahan kantor — Sedang — Rp200.000 per mitra (minimal 3 mitra)',
+  'Pindahan kantor — Besar — Rp250.000 per mitra (minimal 4 mitra)'
  ];
 }
 function josApplyMovingMitraRule(option){
  const select=document.getElementById('mitraCount');
  if(!select)return;
  const moving=selectedService?.dataset?.name==='Pindahan & Angkut Barang';
- const minimumTwo=moving && /Pindah rumah|Pindahan kantor/i.test(option||'') && /— (Sedang|Besar) —/i.test(option||'');
- const one=select.querySelector('option[value="1"]');
- if(one){one.hidden=minimumTwo;one.disabled=minimumTwo;}
- if(minimumTwo && Number(select.value)<2)select.value='2';
- if(!minimumTwo && one){one.hidden=false;one.disabled=false;}
+ const match=moving && (option||'').match(/minimal (\d+) mitra/i);
+ const min=match?Number(match[1]):1;
+ Array.from(select.options).forEach(o=>{
+  const value=Number(o.value);
+  if(value>=1&&value<=10){o.hidden=value<min;o.disabled=value<min;}
+ });
+ select.min=String(min);
+ if(Number(select.value||1)<min)select.value=String(min);
 }
 
 function josApplyPaintingMitraRule(option){
@@ -1275,6 +1278,9 @@ function josApplyCategoryMitraRule(option){
  }else if(service==='Potong Rumput'){
   if(/Area besar/i.test(option||''))min=3;
   else if(/Area sedang/i.test(option||''))min=2;
+ }else if(service==='Bongkar Muat / TKBM'){
+  const match=(option||'').match(/minimal (\d+) mitra/i);
+  if(match)min=Number(match[1]);
  }
  Array.from(select.options).forEach(o=>{
   const value=Number(o.value);
