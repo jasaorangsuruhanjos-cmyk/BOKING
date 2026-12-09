@@ -608,6 +608,17 @@ body.jos-order-open .bottom{display:none!important}
 .jos-pay-panel input{display:block;width:100%;padding:9px;border:1px solid #d8e4ee;border-radius:9px;background:#fff}
 .jos-pay-status{margin:9px 0 12px;padding:11px;border-radius:11px;background:#fff5df;color:#806018;font-size:11px;line-height:1.5}
 .jos-pay-status.jos-pay-ok{background:#e8f7ee;color:#187347}
+.jos-invoice-card{margin:0 0 11px;padding:12px;border:1px solid #cfe0ed;border-radius:12px;background:#fff;color:#244760}
+.jos-invoice-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.jos-invoice-state{padding:5px 8px;border-radius:20px;background:#fff1d6;color:#956000;font-size:10px;font-weight:900}
+.jos-invoice-card.is-paid .jos-invoice-state{background:#e3f6eb;color:#187347}
+.jos-invoice-number{margin:9px 0 7px;color:#718398;font-size:10px}
+.jos-invoice-meta{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #edf2f6;font-size:11px}
+.jos-invoice-meta span{color:#718398}
+.jos-invoice-meta b{text-align:right;overflow-wrap:anywhere}
+.jos-invoice-total{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-top:10px;margin-top:5px;font-size:12px}
+.jos-invoice-total b{font-size:15px;color:#075da5}
+.jos-invoice-card.is-paid .jos-invoice-total b{color:#187347}
 </style>
 
 <style id="jos-order-media-style">
@@ -2919,7 +2930,7 @@ async function josLoadCustomerOrders(){
  const paymentByOrder=new Map();
  if(orderIds.length){
   const {data:payments,error:payError}=await josDb.from('jos_order_payments')
-   .select('id,order_id,total_tagihan,bukti_pembayaran,status_pembayaran,catatan_admin,dibuat_pada')
+   .select('id,order_id,total_tagihan,bukti_pembayaran,status_pembayaran,catatan_admin,dibuat_pada,diverifikasi_pada')
    .in('order_id',orderIds).order('dibuat_pada',{ascending:false});
   if(payError){console.warn('Status pembayaran belum dapat dimuat:',payError.message);josEl('josOrdersPortalMessage').textContent+=' Status pembayaran belum dapat dibaca: '+payError.message;}
   else for(const p of (payments||[]))if(!paymentByOrder.has(String(p.order_id)))paymentByOrder.set(String(p.order_id),p);
@@ -2986,11 +2997,18 @@ async function josLoadCustomerOrders(){
    if(i===2)extra=mitraProfiles+(hasMitra&&!cancelled&&!isDone?`<a class="jos-customer-order-chat" href="order-chat.html?order_id=${encodeURIComponent(String(o.id))}&role=customer" style="display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:12px 0 4px;padding:11px 16px;border-radius:12px;background:linear-gradient(145deg,#1596ed,#0756a4);color:#fff;text-decoration:none;font-weight:850;box-shadow:0 4px 12px #0756a433">Chat Mitra</a>`:'');
    if(i===3&&hasMitra&&!verified&&!awaitingAdmin){
     const total=payment?.total_tagihan??o.harga_jasa??0;
-    extra=`<div class="jos-pay-panel"><b>Total tagihan: ${safe(rupiah(total))}</b><p>Silakan lakukan pembayaran melalui QRIS resmi JOS.</p><button type="button" class="jos-qris-open" onclick="josOpenPhoto('https://raw.githubusercontent.com/jasaorangsuruhanjos-cmyk/BOKING/main/qris-jos.png')" aria-label="Perbesar QRIS JOS"><img src="https://raw.githubusercontent.com/jasaorangsuruhanjos-cmyk/BOKING/main/qris-jos.png" alt="QRIS resmi JOS"><span>Ketuk untuk perbesar QRIS</span></button><label style="display:block;margin:10px 0 6px;font-weight:800">Unggah foto bukti pembayaran</label><input id="josProof-${safe(o.id)}" type="file" accept="image/jpeg,image/png,image/webp" onchange="josHandlePaymentProofFile(this,&quot;${safe(o.id)}&quot;)" style="width:100%;font-size:12px"><div id="josProofInfo-${safe(o.id)}" aria-live="polite" style="margin-top:8px;font-size:13px;color:#718398">Belum ada foto dipilih.</div><button type="button" onclick="josSubmitPaymentProof('${safe(o.id)}','josProof-${safe(o.id)}',this)" style="margin-top:10px;border:0;border-radius:10px;padding:11px 14px;background:#0878d1;color:#fff;font-weight:850">Kirim bukti pembayaran</button><small style="display:block;margin-top:7px;color:#718398">Pembayaran QRIS diverifikasi manual oleh Admin JOS.</small></div>`;
+    const invoiceDate=new Date(o.dibuat_pada||o.created_at||Date.now()).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+    const invoiceNumber='INV-'+String(o.kode_order||o.id);
+    extra=`<div class="jos-pay-panel"><div class="jos-invoice-card"><div class="jos-invoice-head"><strong>JOS — INVOICE TAGIHAN</strong><span class="jos-invoice-state">BELUM LUNAS</span></div><div class="jos-invoice-number">No. Invoice: ${safe(invoiceNumber)}</div><div class="jos-invoice-meta"><span>No. Pesanan</span><b>${safe(o.kode_order||'-')}</b></div><div class="jos-invoice-meta"><span>Tanggal</span><b>${safe(invoiceDate)}</b></div><div class="jos-invoice-meta"><span>Layanan</span><b>${safe(o.nama_layanan||'Layanan JOS')}</b></div><div class="jos-invoice-total"><span>Total tagihan</span><b>${safe(rupiah(total))}</b></div></div><p>Silakan lakukan pembayaran melalui QRIS resmi JOS.</p><button type="button" class="jos-qris-open" onclick="josOpenPhoto('https://raw.githubusercontent.com/jasaorangsuruhanjos-cmyk/BOKING/main/qris-jos.png')" aria-label="Perbesar QRIS JOS"><img src="https://raw.githubusercontent.com/jasaorangsuruhanjos-cmyk/BOKING/main/qris-jos.png" alt="QRIS resmi JOS"><span>Ketuk untuk perbesar QRIS</span></button><label style="display:block;margin:10px 0 6px;font-weight:800">Unggah foto bukti pembayaran</label><input id="josProof-${safe(o.id)}" type="file" accept="image/jpeg,image/png,image/webp" onchange="josHandlePaymentProofFile(this,&quot;${safe(o.id)}&quot;)" style="width:100%;font-size:12px"><div id="josProofInfo-${safe(o.id)}" aria-live="polite" style="margin-top:8px;font-size:13px;color:#718398">Belum ada foto dipilih.</div><button type="button" onclick="josSubmitPaymentProof('${safe(o.id)}','josProof-${safe(o.id)}',this)" style="margin-top:10px;border:0;border-radius:10px;padding:11px 14px;background:#0878d1;color:#fff;font-weight:850">Kirim bukti pembayaran</button><small style="display:block;margin-top:7px;color:#718398">Pembayaran QRIS diverifikasi manual oleh Admin JOS.</small></div>`;;
    }
    if(i===3&&rejected)extra=`<div class="jos-pay-status">Bukti pembayaran sebelumnya ditolak. Silakan unggah ulang bukti pembayaran yang benar.${payment?.catatan_admin?'<br>Catatan admin: '+safe(payment.catatan_admin):''}</div>`;
    if(i===4&&awaitingAdmin)extra='<div class="jos-pay-status">Bukti pembayaran sudah dikirim. Mohon tunggu CS/Admin JOS memeriksa pembayaran Anda.</div>';
-   if(i===5&&verified)extra='<div class="jos-pay-status jos-pay-ok">Pembayaran telah diverifikasi Admin JOS.</div>';
+   if(i===5&&verified){
+    const paidTotal=payment?.total_tagihan??o.harga_jasa??0;
+    const paidDate=new Date(payment?.diverifikasi_pada||o.updated_at||Date.now()).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+    const invoiceNumber='INV-'+String(o.kode_order||o.id);
+    extra=`<div class="jos-invoice-card is-paid"><div class="jos-invoice-head"><strong>JOS — INVOICE PEMBAYARAN</strong><span class="jos-invoice-state">LUNAS</span></div><div class="jos-invoice-number">No. Invoice: ${safe(invoiceNumber)}</div><div class="jos-invoice-meta"><span>No. Pesanan</span><b>${safe(o.kode_order||'-')}</b></div><div class="jos-invoice-meta"><span>Layanan</span><b>${safe(o.nama_layanan||'Layanan JOS')}</b></div><div class="jos-invoice-meta"><span>Tanggal verifikasi</span><b>${safe(paidDate)}</b></div><div class="jos-invoice-total"><span>Total dibayarkan</span><b>${safe(rupiah(paidTotal))}</b></div><p class="jos-pay-status jos-pay-ok" style="margin-bottom:0">Pembayaran telah diverifikasi Admin JOS. Simpan invoice ini sebagai bukti pembayaran lunas.</p></div>`;
+   }
    if(i>=6&&i<=8)extra+=evidenceForStep(i);
    return `<li class="${done?'done':active?'done current':''}"><span class="step-dot">${done?'✓':active?'●':i+1}</span><div class="order-step-content"><span>${label}</span>${extra}</div></li>`;
   }).join('');
