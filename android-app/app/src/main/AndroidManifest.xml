@@ -6,8 +6,8 @@
     <application
         android:allowBackup="false"
         android:label="JOS Pelanggan"
-        android:icon="@drawable/jos_launcher_user_final"
-        android:roundIcon="@drawable/jos_launcher_user_final"
+        android:icon="@drawable/jos_launcher_brand"
+        android:roundIcon="@drawable/jos_launcher_brand"
         android:theme="@style/LaunchTheme"
         android:usesCleartextTraffic="false">
         <activity
