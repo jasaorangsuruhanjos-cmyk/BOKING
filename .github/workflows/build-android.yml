@@ -603,6 +603,55 @@ jobs:
               print('Splash screen: single native 3D JOS logo; HTML duplicate disabled')
           PY
 
+      - name: Configure Play Store upload signing
+        if: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 != '' && secrets.JOS_UPLOAD_KEY_ALIAS != '' && secrets.JOS_UPLOAD_KEY_PASSWORD != '' && secrets.JOS_UPLOAD_STORE_PASSWORD != '' }}
+        env:
+          JOS_UPLOAD_KEYSTORE_BASE64: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 }}
+          JOS_UPLOAD_KEY_ALIAS: ${{ secrets.JOS_UPLOAD_KEY_ALIAS }}
+          JOS_UPLOAD_KEY_PASSWORD: ${{ secrets.JOS_UPLOAD_KEY_PASSWORD }}
+          JOS_UPLOAD_STORE_PASSWORD: ${{ secrets.JOS_UPLOAD_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$JOS_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/app/jos-upload-key.jks
+          test -s android/app/jos-upload-key.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // JOS Play Store release signing; credentials are supplied only by GitHub Secrets.
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("jos-upload-key.jks")
+                      storePassword System.getenv("JOS_UPLOAD_STORE_PASSWORD")
+                      keyAlias System.getenv("JOS_UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("JOS_UPLOAD_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Build signed Play Store AAB
+        if: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 != '' && secrets.JOS_UPLOAD_KEY_ALIAS != '' && secrets.JOS_UPLOAD_KEY_PASSWORD != '' && secrets.JOS_UPLOAD_STORE_PASSWORD != '' }}
+        working-directory: android
+        env:
+          JOS_UPLOAD_KEY_ALIAS: ${{ secrets.JOS_UPLOAD_KEY_ALIAS }}
+          JOS_UPLOAD_KEY_PASSWORD: ${{ secrets.JOS_UPLOAD_KEY_PASSWORD }}
+          JOS_UPLOAD_STORE_PASSWORD: ${{ secrets.JOS_UPLOAD_STORE_PASSWORD }}
+        run: ./gradlew --init-script ../jos-maven-mirror.init.gradle bundleRelease
+
+      - name: Verify and upload signed Play Store AAB
+        if: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 != '' && secrets.JOS_UPLOAD_KEY_ALIAS != '' && secrets.JOS_UPLOAD_KEY_PASSWORD != '' && secrets.JOS_UPLOAD_STORE_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jos-pelanggan-playstore-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Prepare customer-friendly APK filename
         run: cp android/app/build/outputs/apk/debug/app-debug.apk jos-pelanggan.apk
 
