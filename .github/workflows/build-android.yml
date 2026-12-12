@@ -603,8 +603,23 @@ jobs:
               print('Splash screen: single native 3D JOS logo; HTML duplicate disabled')
           PY
 
+      - name: Check Play Store signing secrets
+        id: jos_signing
+        env:
+          JOS_UPLOAD_KEYSTORE_BASE64: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 }}
+          JOS_UPLOAD_KEY_ALIAS: ${{ secrets.JOS_UPLOAD_KEY_ALIAS }}
+          JOS_UPLOAD_KEY_PASSWORD: ${{ secrets.JOS_UPLOAD_KEY_PASSWORD }}
+          JOS_UPLOAD_STORE_PASSWORD: ${{ secrets.JOS_UPLOAD_STORE_PASSWORD }}
+        run: |
+          if [ -n "$JOS_UPLOAD_KEYSTORE_BASE64" ] && [ -n "$JOS_UPLOAD_KEY_ALIAS" ] && [ -n "$JOS_UPLOAD_KEY_PASSWORD" ] && [ -n "$JOS_UPLOAD_STORE_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Upload key belum dikonfigurasi; langkah AAB akan dilewati."
+          fi
+
       - name: Configure Play Store upload signing
-        if: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 != '' && secrets.JOS_UPLOAD_KEY_ALIAS != '' && secrets.JOS_UPLOAD_KEY_PASSWORD != '' && secrets.JOS_UPLOAD_STORE_PASSWORD != '' }}
+        if: ${{ steps.jos_signing.outputs.ready == 'true' }}
         env:
           JOS_UPLOAD_KEYSTORE_BASE64: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 }}
           JOS_UPLOAD_KEY_ALIAS: ${{ secrets.JOS_UPLOAD_KEY_ALIAS }}
@@ -635,7 +650,7 @@ jobs:
           GRADLE
 
       - name: Build signed Play Store AAB
-        if: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 != '' && secrets.JOS_UPLOAD_KEY_ALIAS != '' && secrets.JOS_UPLOAD_KEY_PASSWORD != '' && secrets.JOS_UPLOAD_STORE_PASSWORD != '' }}
+        if: ${{ steps.jos_signing.outputs.ready == 'true' }}
         working-directory: android
         env:
           JOS_UPLOAD_KEY_ALIAS: ${{ secrets.JOS_UPLOAD_KEY_ALIAS }}
@@ -644,7 +659,7 @@ jobs:
         run: ./gradlew --init-script ../jos-maven-mirror.init.gradle bundleRelease
 
       - name: Verify and upload signed Play Store AAB
-        if: ${{ secrets.JOS_UPLOAD_KEYSTORE_BASE64 != '' && secrets.JOS_UPLOAD_KEY_ALIAS != '' && secrets.JOS_UPLOAD_KEY_PASSWORD != '' && secrets.JOS_UPLOAD_STORE_PASSWORD != '' }}
+        if: ${{ steps.jos_signing.outputs.ready == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: jos-pelanggan-playstore-aab
