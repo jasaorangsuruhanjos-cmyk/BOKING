@@ -1,4 +1,5 @@
 name: Build JOS Android APK
+# Play Store AAB signing enabled via repository secrets.
 
 on:
   workflow_dispatch:
