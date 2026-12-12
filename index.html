@@ -1508,29 +1508,7 @@ async function sendOrder(){
  if(button){button.disabled=true;button.textContent='MEMPROSES PESANAN...';}
  const resetButton=()=>{josOrderSubmitting=false;if(button){button.disabled=false;button.textContent='KIRIM PESANAN';}};
  try{
-  // Wajib akun pelanggan terdaftar dan login; sesi anonim tidak boleh membuat pesanan.
-  const gateResult=await josOrderTimeout(josDb.auth.getUser(),12000,'Pemeriksaan akun pelanggan');
-  const gateUser=gateResult?.data?.user||null;
-  if(!gateUser || gateUser.is_anonymous || !gateUser.email){
-   resetButton();
-   openJosPortal('customer');
-   josMsg('josCustomerAuthMsg','Akun pelanggan wajib terdaftar dan login sebelum membuat pesanan. Silakan daftar atau login terlebih dahulu.',true);
-   return;
-  }
-  const gateBrand=gateUser.user_metadata?.app_brand||'JOS';
-  if(gateBrand!=='JOS'){
-   resetButton();
-   openJosPortal('customer');
-   josMsg('josCustomerAuthMsg','Akun ini terdaftar untuk aplikasi '+(gateBrand==='JOS'?'JOS':'RUSH HOUR')+'. Silakan gunakan akun JOS untuk memesan.',true);
-   return;
-  }
-  const gateRole=gateUser.user_metadata?.account_type;
-  if(gateRole==='mitra'||gateRole==='admin'){
-   resetButton();
-   openJosPortal('customer');
-   josMsg('josCustomerAuthMsg','Akun mitra/admin tidak dapat digunakan untuk membuat pesanan pelanggan. Silakan login dengan akun pelanggan.',true);
-   return;
-  }
+  // Akun tamu akan dibuat saat pelanggan mengirim pesanan; akun terdaftar tetap didukung.
   const name=document.getElementById('customerName').value.trim();
   const phone=document.getElementById('customerPhone').value.trim();
   const isMoving=selectedService?.dataset?.name==='Pindahan & Angkut Barang';
@@ -1569,15 +1547,19 @@ async function sendOrder(){
   for(const file of selectedMedia){if(file.size>25*1024*1024){toast('Ukuran setiap foto/video maksimal 25 MB: '+file.name);resetButton();return;}}
 
   let authResult;
-  try{authResult=await josOrderTimeout(josDb.auth.getUser(),12000,'Pemeriksaan login');}
-  catch(e){throw new Error('Tidak dapat memeriksa login: '+e.message);}
-  const user=authResult?.data?.user||null;
-  if(!user || user.is_anonymous || !user.email){
-   openJosPortal('customer');
-   josMsg('josCustomerAuthMsg','Silakan daftar atau login dengan email sebelum mengirim pesanan.',true);
-   resetButton();
-   return;
+  try{authResult=await josOrderTimeout(josDb.auth.getUser(),12000,'Pemeriksaan sesi pelanggan');}
+  catch(e){throw new Error('Tidak dapat memeriksa sesi pelanggan: '+e.message);}
+  let user=authResult?.data?.user||null;
+  if(!user){
+   const guestResult=await josOrderTimeout(
+    josDb.auth.signInAnonymously({options:{data:{app_brand:'JOS',account_type:'customer'}}}),
+    20000,
+    'Pembuatan akun tamu'
+   );
+   if(guestResult.error)throw new Error('Akun tamu belum dapat dibuat: '+guestResult.error.message);
+   user=guestResult.data?.user||null;
   }
+  if(!user)throw new Error('Sesi pelanggan tidak berhasil dibuat. Silakan coba kembali.');
   const accountBrand=user.user_metadata?.app_brand||'JOS';
   if(accountBrand!=='JOS'){
    openJosPortal('customer');
@@ -1585,14 +1567,17 @@ async function sendOrder(){
    resetButton();
    return;
   }
-  if(user.user_metadata?.account_type!=='customer'){
+  if(!user.is_anonymous && (!user.email || user.user_metadata?.account_type!=='customer')){
    openJosPortal('customer');
-   josMsg('josCustomerAuthMsg','Hanya akun pelanggan yang dapat membuat pesanan.',true);
+   josMsg('josCustomerAuthMsg','Hanya akun pelanggan JOS yang dapat membuat pesanan.',true);
    resetButton();
    return;
   }
-  // Sinkronkan data profil pelanggan yang sudah login.
-  const {error:profileUpdateError}=await josDb.from('profiles').update({full_name:name,phone:phone.replace(/\s+/g,'')}).eq('id',user.id);
+  // Simpan profil dasar agar data akun tamu dan akun terdaftar sama-sama terbaca.
+  const {error:profileUpdateError}=await josDb.from('profiles').upsert(
+   {id:user.id,full_name:name,phone:phone.replace(/\s+/g,'')},
+   {onConflict:'id'}
+  );
   if(profileUpdateError)console.warn('Profil pelanggan belum tersinkron:',profileUpdateError.message);
 
   const code='JOS-'+new Date().toISOString().replace(/\D/g,'').slice(0,14)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
@@ -2925,8 +2910,8 @@ async function josLoadCustomerOrders(){
  const {data:sessionData,error:sessionError}=await josDb.auth.getSession();
  if(sessionError){josEl('josOrdersPortalMessage').textContent='Belum dapat memeriksa sesi akun. Silakan muat ulang halaman.';box.innerHTML='';josEl('josOrdersAuthInvite')?.classList.remove('hidden');josEl('josCustomerHistoryDates')?.classList.add('hidden');return;}
  const user=sessionData?.session?.user||null;
- if(!user || user.is_anonymous || !user.email || (user.user_metadata?.app_brand||'JOS')!=='JOS' || user.user_metadata?.account_type!=='customer'){
-  josEl('josOrdersPortalMessage').textContent='Silakan daftar atau login dengan akun pelanggan JOS untuk melihat riwayat pesanan.';
+ if(!user || (user.user_metadata?.app_brand||'JOS')!=='JOS' || (!user.is_anonymous && (!user.email || user.user_metadata?.account_type!=='customer'))){
+  josEl('josOrdersPortalMessage').textContent='Silakan daftar atau login dengan akun pelanggan JOS, atau lanjutkan dengan akun tamu untuk melihat riwayat pesanan.';
   box.innerHTML='';josEl('josOrdersAuthInvite')?.classList.remove('hidden');josEl('josCustomerHistoryDates')?.classList.add('hidden');return;
  }
  josEl('josOrdersAuthInvite')?.classList.add('hidden');josEl('josCustomerHistoryDates')?.classList.remove('hidden');
