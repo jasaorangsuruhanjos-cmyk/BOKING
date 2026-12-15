@@ -986,7 +986,7 @@ body.jos-order-open .bottom{display:none!important}
 </div>
 <section class="portal-layer" id="josPortalCustomer"><div class="portal-wrap">
 <div class="portal-top"><h2>👤 Akun JOS Pelanggan</h2></div>
-<div class="portal-card" id="josCustomerAuthBox"><h3 id="josCustomerAuthTitle">Login Pelanggan</h3><form id="josCustomerAuthForm"><div class="hidden" id="josCustomerNameWrap"><label>Nama lengkap</label><input autocomplete="name" id="josCustomerRegName"/></div><label>Email</label><input autocomplete="email" id="josCustomerEmail" required="" type="email"/><label>Password</label><input id="josCustomerPassword" minlength="8" required="" type="password"/><div class="hidden" id="josCustomerWaWrap"><label>Nomor WhatsApp</label><input id="josCustomerWA" placeholder="08xxxxxxxxxx" type="tel"/></div><button type="submit" class="portal-submit" id="josCustomerAuthSubmit">Login Pelanggan</button><button type="button" class="portal-submit" id="josCustomerGoogleLogin" style="margin-top:9px;background:#fff;color:#263238;border:1px solid #d5e0e8;display:flex;align-items:center;justify-content:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.4 37.97 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg><span>Masuk dengan Google</span></button></form><p><a href="#" id="josCustomerToggleAuth">Belum punya akun? Daftar pelanggan</a></p><p style="margin:7px 0 0"><a href="#" id="josCustomerResetPassword" onclick="event.preventDefault();if(typeof josResetPassword==='function'){josResetPassword('customer')}else{const m=document.getElementById('josCustomerAuthMsg');if(m)m.textContent='Fitur pemulihan belum siap. Muat ulang halaman dan coba lagi.'}" style="color:#1456a0;text-decoration:underline;cursor:pointer;touch-action:manipulation">Lupa password?</a></p><div class="portal-msg" id="josCustomerAuthMsg" role="status"></div><div class="auth-recovery-actions"><div id="josCustomerResendCountdown" class="portal-msg" hidden></div><button type="button" id="josCustomerResendVerify" class="portal-submit" style="margin-top:8px" hidden disabled>Kirim ulang email verifikasi</button></div></div>
+<div class="portal-card" id="josCustomerAuthBox"><h3 id="josCustomerAuthTitle">Login Pelanggan</h3><form id="josCustomerAuthForm"><div class="hidden" id="josCustomerNameWrap"><label>Nama lengkap</label><input autocomplete="name" id="josCustomerRegName"/></div><label>Email</label><input autocomplete="email" id="josCustomerEmail" required="" type="email"/><label>Password</label><input id="josCustomerPassword" minlength="8" required="" type="password"/><div class="hidden" id="josCustomerWaWrap"><label>Nomor WhatsApp</label><input id="josCustomerWA" placeholder="08xxxxxxxxxx" type="tel"/></div><div class="hidden" id="josCustomerTermsSignup" style="margin:12px 0;padding:12px;border:1px solid #d8e2ec;border-radius:12px;background:#f8fbff"><label style="display:flex;gap:9px;align-items:flex-start;font-weight:500;line-height:1.5"><input id="josCustomerTermsCheck" type="checkbox" disabled style="margin-top:4px;flex:0 0 auto"/><span>Saya telah membaca, memahami, dan menyetujui <a href="https://jasaorangsuruhan.my.id/ketentuan-layanan.html" target="_blank" rel="noopener">Ketentuan Layanan Pelanggan JOS</a>.</span></label></div><button type="submit" class="portal-submit" id="josCustomerAuthSubmit">Login Pelanggan</button><button type="button" class="portal-submit" id="josCustomerGoogleLogin" style="margin-top:9px;background:#fff;color:#263238;border:1px solid #d5e0e8;display:flex;align-items:center;justify-content:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.4 37.97 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg><span>Masuk dengan Google</span></button></form><p><a href="#" id="josCustomerToggleAuth">Belum punya akun? Daftar pelanggan</a></p><p style="margin:7px 0 0"><a href="#" id="josCustomerResetPassword" onclick="event.preventDefault();if(typeof josResetPassword==='function'){josResetPassword('customer')}else{const m=document.getElementById('josCustomerAuthMsg');if(m)m.textContent='Fitur pemulihan belum siap. Muat ulang halaman dan coba lagi.'}" style="color:#1456a0;text-decoration:underline;cursor:pointer;touch-action:manipulation">Lupa password?</a></p><div class="portal-msg" id="josCustomerAuthMsg" role="status"></div><div class="auth-recovery-actions"><div id="josCustomerResendCountdown" class="portal-msg" hidden></div><button type="button" id="josCustomerResendVerify" class="portal-submit" style="margin-top:8px" hidden disabled>Kirim ulang email verifikasi</button></div></div>
 <div class="portal-card hidden" id="josCustomerRecoveryBox">
   <h3>Atur Ulang Password JOS</h3>
   <p>Masukkan password baru untuk akun pelanggan Anda.</p>
@@ -1928,6 +1928,8 @@ function josToggleForm(kind){
     josCustomerSignup=!josCustomerSignup;
     josEl('josCustomerNameWrap')?.classList.toggle('hidden',!josCustomerSignup);
     josEl('josCustomerWaWrap')?.classList.toggle('hidden',!josCustomerSignup);
+    josEl('josCustomerTermsSignup')?.classList.toggle('hidden',!josCustomerSignup);
+    if(josEl('josCustomerTermsCheck')){josEl('josCustomerTermsCheck').disabled=!josCustomerSignup;if(!josCustomerSignup)josEl('josCustomerTermsCheck').checked=false;}
     josEl('josCustomerAuthTitle').textContent=josCustomerSignup?'Daftar Pelanggan':'Login Pelanggan';
     josEl('josCustomerGoogleLogin').hidden=josCustomerSignup;
     josEl('josCustomerAuthSubmit').textContent=josCustomerSignup?'Buat Akun Pelanggan':'Login Pelanggan';
@@ -1953,30 +1955,42 @@ function josStartCustomerResendCountdown(){
  josCustomerResendCountdownTimer=setInterval(()=>{remaining--;if(remaining<=0){clearInterval(josCustomerResendCountdownTimer);btn.hidden=false;btn.disabled=false;btn.textContent='Kirim ulang email verifikasi';if(countdown)countdown.hidden=true;return;}const mm=Math.floor(remaining/60),ss=String(remaining%60).padStart(2,'0');if(countdown)countdown.textContent='Anda dapat meminta email verifikasi kembali dalam '+mm+':'+ss+'.';},1000);
 }
 
+async function josEnsureCustomerTerms(user){
+  const meta=user?.user_metadata||{};
+  if(meta.jos_customer_terms_accepted_at)return user;
+  const agreed=window.confirm('Sebelum menggunakan akun JOS, baca Ketentuan Layanan Pelanggan di halaman berikut:\nhttps://jasaorangsuruhan.my.id/ketentuan-layanan.html\n\nApakah Anda menyetujui Ketentuan Layanan Pelanggan JOS?');
+  if(!agreed){await josDb.auth.signOut();throw Error('Persetujuan Ketentuan Layanan diperlukan sebelum menggunakan akun pelanggan JOS.');}
+  const {data,error}=await josDb.auth.updateUser({data:{jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-15'}});
+  if(error)throw error;
+  return data.user||user;
+}
+
 async function josCustomerSubmit(e){
   e.preventDefault();josBusy('josCustomerAuthForm',true,josCustomerSignup?'Mendaftarkan...':'Memeriksa akun...');
   try{
     const email=josVal('josCustomerEmail').toLowerCase(),password=josEl('josCustomerPassword').value;
     if(josCustomerSignup){
+      if(!josEl('josCustomerTermsCheck')?.checked)throw Error('Centang persetujuan Ketentuan Layanan JOS sebelum membuat akun.');
       if(password.length<8)throw Error('Password minimal 8 karakter.');
       const fullName=josVal('josCustomerRegName');
       const phone=josVal('josCustomerWA');
       if(!fullName)throw Error('Nama lengkap wajib diisi.');
       if(!phone)throw Error('Nomor WhatsApp wajib diisi.');
       const {data,error}=await josDb.auth.signUp({email,password,options:{
-        data:{full_name:fullName,phone,account_type:'customer',app_brand:'JOS',source_app:'JOS'},
+        data:{full_name:fullName,phone,account_type:'customer',app_brand:'JOS',source_app:'JOS',jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-15'},
         emailRedirectTo:'https://jasaorangsuruhan.my.id/#akun'
       }});
       if(error)throw error;
       josMsg('josCustomerAuthMsg',data.session?'Akun pelanggan berhasil dibuat dan sudah login.':'Pendaftaran berhasil.\nBuka email yang digunakan saat mendaftar.\nPeriksa folder Spam jika email verifikasi tidak ada di Inbox.');
-      if(data.session)await josShowRole(data.user,'customer');else josStartCustomerResendCountdown();
+      if(data.session){const consented=await josEnsureCustomerTerms(data.user);await josShowRole(consented,'customer');}else josStartCustomerResendCountdown();
     }else{
       const {data,error}=await josDb.auth.signInWithPassword({email,password});
       if(error)throw error;
       const accountBrand=data.user.user_metadata?.app_brand||'JOS';
       if(accountBrand!=='JOS'){await josDb.auth.signOut();throw Error('Akun ini terdaftar untuk aplikasi '+(accountBrand==='JOS'?'JOS':'RUSH HOUR')+'. Silakan gunakan akun JOS.');}
       if(data.user.user_metadata?.account_type!=='customer'){await josDb.auth.signOut();throw Error('Akun ini bukan akun pelanggan.');}
-      await josShowRole(data.user,'customer');
+      const consented=await josEnsureCustomerTerms(data.user);
+      await josShowRole(consented,'customer');
       josMsg('josCustomerAuthMsg','Login pelanggan berhasil.');
     }
   }catch(err){josMsg('josCustomerAuthMsg',err.message||'Login pelanggan gagal.',true);}
@@ -2083,6 +2097,7 @@ async function josHandleNativeGoogleCallback(rawUrl){
   if(!user)throw Error('Sesi Google belum berhasil disimpan.');
   const resolved=await josResolveGoogleCustomer(user);
   if(!resolved)throw Error('Akun Google ini bukan akun pelanggan JOS.');
+  resolved=await josEnsureCustomerTerms(resolved);
   try{await window.Capacitor?.Plugins?.Browser?.close();}catch(_){}
   history.replaceState(null,'',location.pathname+location.search+'#akun');
   document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
@@ -2160,6 +2175,7 @@ let josGoogleOAuthCompleting=!josIsPasswordRecovery && new URLSearchParams(locat
    if(!user)throw Error('Google berhasil kembali, tetapi sesi login belum tersimpan. Silakan coba login kembali.');
    const resolved=await josResolveGoogleCustomer(user);
    if(!resolved)throw Error('Akun Google ini memiliki jenis akun atau aplikasi berbeda dan tidak dapat dibuka sebagai pelanggan JOS.');
+   resolved=await josEnsureCustomerTerms(resolved);
    history.replaceState(null,'',location.pathname+'#akun');
    document.querySelectorAll('.portal-layer').forEach(x=>x.classList.remove('open'));
    josEl('josPortalCustomer')?.classList.add('open');
