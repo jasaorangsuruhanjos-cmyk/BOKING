@@ -2327,7 +2327,7 @@ async function josMitraSubmit(e){
       const meta=data.user.user_metadata||{};
       const mitraAgreementVersion='2026-12-15-pt-jos-karya-nusantara-v1';
       if(meta.jos_mitra_agreement_version!==mitraAgreementVersion){
-        const accepted=window.confirm('Perjanjian Mitra telah diperbarui. Penyelenggara kerja sama adalah PT JOS KARYA NUSANTARA dengan nama/brand JOS. Baca ketentuan terbaru: https://mitra.jasaorangsuruhan.my.id/ketentuan-mitra.html\\n\\nApakah Anda menyetujui Perjanjian Mitra PT JOS KARYA NUSANTARA?');
+        const accepted=window.confirm('Perjanjian Mitra telah diperbarui. Penyelenggara kerja sama adalah PT JOS KARYA NUSANTARA dengan nama/brand JOS. Baca ketentuan terbaru: https://mitra.jasaorangsuruhan.my.id/ketentuan-mitra.html\n\nApakah Anda menyetujui Perjanjian Mitra PT JOS KARYA NUSANTARA?');
         if(!accepted){await josMitraDb.auth.signOut();throw Error('Persetujuan Perjanjian Mitra PT JOS KARYA NUSANTARA diperlukan untuk melanjutkan.');}
         const {data:agreementData,error:agreementError}=await josMitraDb.auth.updateUser({data:{legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS',jos_mitra_agreement_accepted_at:new Date().toISOString(),jos_mitra_agreement_version:mitraAgreementVersion}});
         if(agreementError)throw Error('Persetujuan Perjanjian Mitra gagal disimpan: '+agreementError.message);
