@@ -1992,8 +1992,20 @@ async function josCustomerSubmit(e){
         data:{full_name:fullName,phone,account_type:'customer',app_brand:'JOS',source_app:'JOS',jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-15-pt-jos-karya-nusantara-v1',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS'},
         emailRedirectTo:'https://jasaorangsuruhan.my.id/#akun'
       }});
-      if(error)throw error;
-      josMsg('josCustomerAuthMsg',data.session?'Akun pelanggan berhasil dibuat dan sudah login.':'Pendaftaran berhasil.\nBuka email yang digunakan saat mendaftar.\nPeriksa folder Spam jika email verifikasi tidak ada di Inbox.');
+      if(error){
+        if(/already registered|user already exists|email.*already/i.test(error.message||'')){
+          josToggleForm('customer');
+          josMsg('josCustomerAuthMsg','Email ini sudah terdaftar. Silakan login untuk melanjutkan. Jika ingin membuat akun baru, gunakan email lain. Jika lupa password, gunakan fitur Lupa password untuk mengganti password.',true);
+          return;
+        }
+        throw error;
+      }
+      if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+        josToggleForm('customer');
+        josMsg('josCustomerAuthMsg','Email ini sudah terdaftar. Silakan login untuk melanjutkan. Jika ingin membuat akun baru, gunakan email lain. Jika lupa password, gunakan fitur Lupa password untuk mengganti password.',true);
+        return;
+      }
+      josMsg('josCustomerAuthMsg',data.session?'Akun pelanggan berhasil dibuat dan sudah login.':'Pendaftaran berhasil.\\nBuka email yang digunakan saat mendaftar.\\nPeriksa folder Spam jika email verifikasi tidak ada di Inbox.');
       if(data.session){const consented=await josEnsureCustomerTerms(data.user);await josShowRole(consented,'customer');}else josStartCustomerResendCountdown();
     }else{
       const {data,error}=await josDb.auth.signInWithPassword({email,password});
@@ -2329,7 +2341,19 @@ async function josMitraSubmit(e){
         data:{full_name:josVal('josMitraRegName'),account_type:'mitra',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS',jos_mitra_agreement_accepted_at:new Date().toISOString(),jos_mitra_agreement_version:'2026-12-15-pt-jos-karya-nusantara-v1'},
         emailRedirectTo:'https://jasaorangsuruhan.my.id/#mitra'
       }});
-      if(error)throw error;
+      if(error){
+        if(/already registered|user already exists|email.*already/i.test(error.message||'')){
+          josToggleForm('mitra');
+          josMsg('josMitraAuthMsg','Email ini sudah terdaftar. Silakan login untuk melanjutkan. Jika ingin membuat akun baru, gunakan email lain. Jika lupa password, gunakan fitur Lupa password untuk mengganti password.',true);
+          return;
+        }
+        throw error;
+      }
+      if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+        josToggleForm('mitra');
+        josMsg('josMitraAuthMsg','Email ini sudah terdaftar. Silakan login untuk melanjutkan. Jika ingin membuat akun baru, gunakan email lain. Jika lupa password, gunakan fitur Lupa password untuk mengganti password.',true);
+        return;
+      }
       josMsg('josMitraAuthMsg',data.session?'Akun mitra dibuat. Silakan lengkapi profil dan tunggu persetujuan admin.':'Pendaftaran akun mitra berhasil. Verifikasi email terlebih dahulu, lalu login melalui Portal Mitra.');
       if(data.session)await josShowRole(data.user,'mitra');else josEl('josMitraResendVerify').style.display='block';
     }else{
