@@ -2205,7 +2205,8 @@ async function josResendVerification(kind){
   if(!email){josMsg(msgId,'Masukkan email terlebih dahulu.',true);return;}
   if(btn){btn.disabled=true;btn.textContent='Mengirim...';}
   try{
-    const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://jasaorangsuruhan.my.id/#akun'}});
+    const emailRedirectTo=isCustomer?'https://jasaorangsuruhan.my.id/#akun':'https://jasaorangsuruhan.my.id/#mitra';
+    const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo}});
     if(error)throw error;
     josMsg(msgId,'Permintaan kirim ulang berhasil diteruskan. Periksa Inbox, Spam, dan Promotions. Jika tetap tidak masuk, periksa SMTP dan Auth Logs di Supabase.');
     if(isCustomer&&btn){btn.hidden=true;btn.disabled=true;}
