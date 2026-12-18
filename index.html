@@ -3796,36 +3796,58 @@ function josDownloadInvoicePdf(button){
   const service=data.service||'Layanan JOS',description=data.description||'';
   const amount=Math.max(0,Number(data.total||0)),paidAmount=paid?amount:0,balance=Math.max(0,amount-paidAmount);
   const dateObj=new Date(data.invoiceDate||Date.now());
-  const date=Number.isNaN(dateObj.getTime())?new Date().toLocaleDateString('en-GB'):dateObj.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const date=Number.isNaN(dateObj.getTime())?new Date().toLocaleDateString('id-ID'):dateObj.toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'});
   const rupiah=n=>'Rp'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const logo='https://jasaorangsuruhan.my.id/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png?v=20261203';
   const signature='https://keuangan-jos.floot.app/_cdn/static/41a90d44-ca02-464a-abef-0625f29ddbbb-jos-cap-ttd-perusahaan-asli.png';
   const w=window.open('','_blank','width=900,height=1100');if(!w){alert('Izinkan pop-up untuk mengunduh faktur PDF.');return;}
-  w.onload=function(){const imgs=[...w.document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(resolve=>{i.onload=resolve;i.onerror=resolve;}))).then(()=>setTimeout(()=>{w.focus();w.print();},250));};
   const stamp=paid?'<div class="paid-stamp">Sudah Dibayar</div>':'';
   w.document.open();
   w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faktur JOS ${esc(invoiceNo)}</title><style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#202a38;font-family:Arial,Helvetica,sans-serif}
-@page{size:A4;margin:0}.page{position:relative;width:210mm;height:297mm;margin:0 auto;padding:13mm 13.5mm 12mm;background:#fff;overflow:hidden}
-.corner{position:absolute;right:0;top:0;width:52mm;height:52mm;background:#eaf1fa;clip-path:polygon(38% 0,100% 0,100% 100%)}.corner:after{content:"";position:absolute;right:0;top:0;width:25mm;height:25mm;background:#173f82;clip-path:polygon(48% 0,100% 0,100% 100%)}
-.header{position:relative;z-index:1;display:flex;align-items:flex-start;gap:5mm;min-height:35mm;padding:2mm 0 6mm;border-bottom:1px solid #cbd4df}
-.logo{width:29mm;height:29mm;object-fit:contain;flex:0 0 29mm}.company{padding-top:1mm;line-height:1.48;font-size:9.3pt;color:#293443}.company strong{display:block;font-size:13pt;font-weight:800;margin-bottom:1mm}.doc-title{margin-left:auto;padding:2mm 0 0 3mm;font-size:26pt;line-height:1;font-weight:900;color:#080d16;white-space:nowrap}
-.party{display:grid;grid-template-columns:1fr 1fr;gap:14mm;margin-top:7mm;min-height:31mm;font-size:9.5pt}.party h3{font-size:9pt;margin:0 0 2mm;font-weight:800}.recipient strong{display:block;font-size:10pt;margin-bottom:1mm}.recipient p{margin:0;line-height:1.55}.meta{display:grid;grid-template-columns:31mm 4mm 1fr;row-gap:1.5mm;align-content:start}.meta b{font-weight:800}.meta .value{text-align:right;overflow-wrap:anywhere}
-.items{width:100%;border-collapse:collapse;margin-top:5mm;font-size:9.2pt}.items th{background:#1d4386;color:#fff;text-align:left;padding:3mm 2.5mm;font-weight:800}.items th:nth-child(2),.items td:nth-child(2){text-align:center;width:19mm}.items th:nth-child(3),.items td:nth-child(3){text-align:center;width:22mm}.items th:nth-child(4),.items td:nth-child(4),.items th:nth-child(5),.items td:nth-child(5){text-align:right;width:30mm}.items td{border:1px solid #aebdce;padding:3mm 2.5mm;vertical-align:middle}.items tbody tr{height:17mm}.item-main{font-weight:800;margin-bottom:1mm}.item-sub{font-size:8.8pt}
-.summary{width:75mm;margin:7mm 0 0 auto;font-size:9.5pt}.sumrow{display:flex;justify-content:space-between;gap:5mm;padding:2.4mm 1.8mm;border-bottom:1px solid #d8dfe8}.sumrow b{font-weight:800}.sumrow.final{background:#1d4386;color:#fff;border-radius:1.5mm;border:0;margin-top:1mm;padding:3mm 3mm;font-size:10pt}
-.paid-stamp{position:absolute;z-index:2;left:27mm;top:151mm;transform:rotate(-29deg);border:2.3mm solid #7acb78;color:#64b95f;border-radius:7mm;padding:3mm 13mm;font-size:25pt;font-weight:800;opacity:.88;white-space:nowrap}
-.footer{position:absolute;left:13.5mm;right:13.5mm;bottom:11mm;display:flex;align-items:flex-end;justify-content:space-between;gap:8mm}.terms{width:91mm;font-size:8.5pt;line-height:1.5}.terms strong{display:block;font-size:9.5pt;margin-bottom:1mm}.terms b{display:block;margin-bottom:1mm}.sign{width:82mm;height:41mm;object-fit:contain;object-position:center right;display:block}
-@media screen{body{background:#eef2f6;padding:12px 0}.page{box-shadow:0 3px 18px #0002}}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#242a33;font-family:Arial,Helvetica,sans-serif}
+@page{size:A4;margin:0}
+.page{position:relative;width:210mm;height:297mm;margin:0 auto;padding:13mm 12.5mm 12mm;background:#fff;overflow:hidden}
+.corner{position:absolute;right:0;top:0;width:58mm;height:58mm;background:#eef2fb;clip-path:polygon(35% 0,100% 0,100% 100%)}
+.corner:after{content:"";position:absolute;right:0;top:0;width:30mm;height:30mm;background:#17488e;clip-path:polygon(48% 0,100% 0,100% 100%)}
+.watermark{position:absolute;left:-45mm;bottom:-39mm;width:145mm;height:145mm;border:14mm solid #f1f4f8;border-radius:50%;z-index:0}
+.header{position:relative;z-index:1;display:grid;grid-template-columns:34mm 1fr 48mm;gap:2mm;align-items:start;min-height:45mm;padding:2mm 0 7mm;border-bottom:0.35mm solid #d5d9df}
+.logo{width:30mm;height:30mm;object-fit:contain;display:block;margin:0 auto}
+.company{padding-top:1mm;line-height:1.5;font-size:8.8pt;color:#30343b}
+.company strong{display:block;font-size:11.3pt;line-height:1.25;font-weight:800;margin-bottom:1mm}
+.doc-title{padding-top:2mm;text-align:right;font-size:25pt;line-height:1;font-weight:900;color:#080b10;white-space:nowrap}
+.party{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:5mm;min-height:27mm;font-size:8.8pt}
+.party h3{font-size:8.7pt;margin:0 0 1mm;font-weight:800}
+.recipient strong{display:block;font-size:9pt;margin-bottom:0.7mm}
+.recipient p{margin:0;line-height:1.5}
+.meta{display:grid;grid-template-columns:31mm 4mm 1fr;row-gap:1mm;align-content:start}
+.meta b{font-weight:800}.meta .value{text-align:right;white-space:nowrap}
+.items{position:relative;z-index:1;width:100%;border-collapse:collapse;margin-top:4mm;font-size:8.8pt}
+.items th{background:#1d4386;color:#fff;text-align:left;padding:2.6mm 2mm;font-weight:800;line-height:1.15}
+.items th:nth-child(2),.items td:nth-child(2){text-align:center;width:18mm}
+.items th:nth-child(3),.items td:nth-child(3){text-align:center;width:17mm}
+.items th:nth-child(4),.items td:nth-child(4),.items th:nth-child(5),.items td:nth-child(5){text-align:right;width:31mm}
+.items td{border:0.25mm solid #aebdce;padding:2.5mm 2mm;vertical-align:middle}
+.items tbody tr{height:15mm}.item-main{font-weight:800;margin-bottom:0.7mm}.item-sub{font-size:8.4pt}
+.summary{position:relative;z-index:1;width:80mm;margin:4mm 0 0 auto;font-size:9pt}
+.sumrow{display:flex;justify-content:space-between;gap:4mm;padding:2mm 1.5mm;border-bottom:0.2mm solid #e6e8eb}
+.sumrow b{font-weight:800}
+.sumrow.final{background:#1d4386;color:#fff;border:0;margin-top:1mm;padding:2.7mm 2.5mm;font-size:9.5pt}
+.paid-stamp{position:absolute;z-index:2;left:39mm;top:107mm;transform:rotate(-29deg);border:2mm solid #83c96d;color:#70b957;border-radius:6mm;padding:3mm 12mm;font-size:24pt;font-weight:800;opacity:.88;white-space:nowrap}
+.footer{position:absolute;z-index:1;left:12.5mm;right:12.5mm;bottom:14mm;display:grid;grid-template-columns:1fr 91mm;gap:7mm;align-items:end}
+.terms{font-size:8.2pt;line-height:1.48}.terms strong{display:block;font-size:9pt;margin-bottom:1.5mm}.terms b{display:block;margin-bottom:1mm}
+.sign-wrap{width:91mm;height:43mm;display:flex;align-items:center;justify-content:flex-end}
+.sign{max-width:91mm;max-height:43mm;width:auto;height:auto;object-fit:contain;display:block}
+@media screen{body{background:#edf0f5;padding:12px 0}.page{box-shadow:0 3px 18px #0002}}
 @media print{html,body{width:210mm;height:297mm;background:#fff}.page{margin:0;box-shadow:none;break-after:avoid-page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style></head><body><main class="page"><div class="corner"></div>
+</style></head><body><main class="page"><div class="corner"></div><div class="watermark"></div>
 <header class="header"><img class="logo" src="${logo}" alt="Logo JOS"><div class="company"><strong>JASA ORANG SURUHAN</strong>Jl caringin1 RT 03 RW 01 bedahan sawangan Depok<br>085775561441<br>admin@jasaorangsuruhan.my.id<br>www.jasaorangsuruhan.my.id<br>PT JOS KARYA NUSANTARA: 1000 0000 1240 4756</div><div class="doc-title">FAKTUR</div></header>
 <section class="party"><div class="recipient"><h3>KEPADA</h3><strong>${esc(customer)}</strong><p>${esc(address)}<br>${esc(phone)}</p></div><div class="meta"><b>NO. FAKTUR</b><span>:</span><span class="value">${esc(invoiceNo)}</span><b>TANGGAL</b><span>:</span><span class="value">${esc(date)}</span><b>BATAS WAKTU</b><span>:</span><span class="value">Saat diterima</span><b>MATA UANG</b><span>:</span><span class="value">IDR</span></div></section>
-<table class="items"><thead><tr><th>Deskripsi</th><th>KUANTITAS</th><th>Satuan</th><th>Harga</th><th>Jumlah</th></tr></thead><tbody><tr><td><div class="item-main">${esc(service)}</div><div class="item-sub">${esc(description)}</div></td><td>1</td><td>Mitra</td><td>${rupiah(amount)}</td><td>${rupiah(amount)}</td></tr></tbody></table>
+<table class="items"><thead><tr><th>Deskripsi</th><th>KUANT<br>ITAS</th><th>Satuan</th><th>Harga</th><th>Jumlah</th></tr></thead><tbody><tr><td><div class="item-main">${esc(service)}</div><div class="item-sub">${esc(description)}</div></td><td>1</td><td>Mitra</td><td>${rupiah(amount)}</td><td>${rupiah(amount)}</td></tr></tbody></table>
 <section class="summary"><div class="sumrow"><b>Jumlah total</b><b>1</b></div><div class="sumrow"><b>Subtotal</b><b>${rupiah(amount)}</b></div><div class="sumrow"><b>Total</b><b>${rupiah(amount)}</b></div><div class="sumrow"><b>Sudah Dibayar</b><b>${rupiah(paidAmount)}</b></div><div class="sumrow final"><b>SISA TAGIHAN</b><b>${rupiah(balance)}</b></div></section>
 ${stamp}
-<footer class="footer"><div class="terms"><strong>Persyaratan &amp; Ketentuan</strong><b>PERHATIAN!</b>JOS tidak bertanggung jawab atas segala bentuk transaksi<br>atau pembayaran yang dilakukan di luar prosedur resmi<br>pemesanan dan pembayaran JOS.</div><img class="sign" src="${signature}" alt="Cap dan tanda tangan Direktur PT JOS KARYA NUSANTARA"></footer>
-</main></body></html>`);
+<footer class="footer"><div class="terms"><strong>Persyaratan &amp; Ketentuan</strong><b>PERHATIAN!</b>JOS tidak bertanggung jawab atas segala bentuk transaksi<br>atau pembayaran yang dilakukan di luar prosedur resmi<br>pemesanan dan pembayaran JOS.</div><div class="sign-wrap"><img class="sign" src="${signature}" alt="Cap dan tanda tangan Direktur PT JOS KARYA NUSANTARA"></div></footer>
+</main><script>window.addEventListener('load',function(){const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r;}))).then(()=>setTimeout(()=>{window.focus();window.print();},350));});<\/script></body></html>`);
   w.document.close();
  }catch(error){console.error('Gagal membuat faktur JOS:',error);alert('Faktur belum dapat dibuka. Silakan coba kembali.');}
 }
