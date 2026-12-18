@@ -3799,7 +3799,7 @@ function josDownloadInvoicePdf(button){
   const date=Number.isNaN(dateObj.getTime())?new Date().toLocaleDateString('id-ID'):dateObj.toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'});
   const rupiah=n=>'Rp'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const logo='https://jasaorangsuruhan.my.id/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png?v=20261203';
+  const logo='https://keuangan-jos.floot.app/_cdn/static/feba4c74-0495-49e2-b775-6e6aae22d190-jos-invoice-header-logo.jpg';
   const signature='https://keuangan-jos.floot.app/_cdn/static/41a90d44-ca02-464a-abef-0625f29ddbbb-jos-cap-ttd-perusahaan-asli.png';
   const w=window.open('','_blank','width=900,height=1100');if(!w){alert('Izinkan pop-up untuk mengunduh faktur PDF.');return;}
   const stamp=paid?'<div class="paid-stamp">Sudah Dibayar</div>':'';
