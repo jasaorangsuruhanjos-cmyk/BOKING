@@ -58,6 +58,7 @@ jobs:
           cp index.html www/index.html
           cp reset-password.html www/reset-password.html
           cp jos-customer-notifications.js www/jos-customer-notifications.js
+          cp jos-invoice-pdf-download.js www/jos-invoice-pdf-download.js
           cp jos-customer-fcm.js www/jos-customer-fcm.js
           python3 - <<'PY'
           from pathlib import Path
@@ -66,7 +67,7 @@ jobs:
           tag='<script src="/jos-customer-fcm.js?v=20261129"></script>'
           if tag not in s:
               if "</body>" not in s: raise SystemExit("index.html closing body tag missing")
-              s=s.replace("</body>",tag+"\\n</body>",1)
+              s=s.replace("</body>",tag+"\n</body>",1)
           p.write_text(s)
           print("Customer FCM registration script added to APK bundle.")
           PY
@@ -348,12 +349,12 @@ jobs:
           import re
           p=Path("android/app/build.gradle")
           s=p.read_text()
-          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 18', s, count=1)
-          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.8'", s, count=1)
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 19', s, count=1)
+          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.9'", s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f"Expected one versionCode and versionName; found {n1}, {n2}")
           p.write_text(s)
-          print("JOS APK version set to 1.1.8 (versionCode 18)")
+          print("JOS APK version set to 1.1.8 (versionCode 19)")
           PY
 
       - name: Install the approved 3D JOS logo as the single native splash
@@ -488,10 +489,10 @@ jobs:
           tag=re.sub(r'android:roundIcon="[^"]+"','',tag)
           tag=tag[:-1]+' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">'
           manifest.write_text(text[:start]+tag+text[end+1:])
-          adaptive=root/'mipmap-anydpi-v26'; adaptive.mkdir(parents=True,exist_ok=True)
-          xml='''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/jos_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'''
-          (adaptive/'ic_launcher.xml').write_text(xml)
-          (adaptive/'ic_launcher_round.xml').write_text(xml)
+          adaptive=root/'mipmap-anydpi-v26'
+          for name in ('ic_launcher.xml','ic_launcher_round.xml'):
+              (adaptive/name).unlink(missing_ok=True)
+          print("Android uses the verified official JOS bitmap launcher icon; stale adaptive placeholders removed.")
           print("Android manifest points to the approved JOS launcher assets.")
           PY
 
@@ -517,6 +518,8 @@ jobs:
       - name: Verify packaged web app
         run: |
           test -s www/index.html
+          test -s www/jos-invoice-pdf-download.js
+          grep -q 'jos-invoice-pdf-download.js?v=20261219-1' www/index.html
           test -s www/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png
           grep -q 'src="/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png"' www/index.html
           test -s www/chat.html
@@ -590,7 +593,7 @@ jobs:
                 'classes.dex',
                 'res/mipmap-xxxhdpi-v4/ic_launcher.png',
                 'res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png',
-                'res/mipmap-anydpi-v26/ic_launcher.xml',
+                'res/mipmap-xxxhdpi-v4/ic_launcher_round.png',
                 'res/drawable-port-xxxhdpi-v4/splash.png'
               ]
               for name in required:
