@@ -354,7 +354,7 @@ jobs:
           if n1 != 1 or n2 != 1:
               raise SystemExit(f"Expected one versionCode and versionName; found {n1}, {n2}")
           p.write_text(s)
-          print("JOS APK version set to 1.1.8 (versionCode 19)")
+          print("JOS APK version set to 1.1.9 (versionCode 19)")
           PY
 
       - name: Install the approved 3D JOS logo as the single native splash
