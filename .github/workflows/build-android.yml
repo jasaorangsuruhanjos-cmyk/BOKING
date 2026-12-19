@@ -346,12 +346,12 @@ jobs:
           import re
           p=Path("android/app/build.gradle")
           s=p.read_text()
-          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 16', s, count=1)
-          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.6'", s, count=1)
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 17', s, count=1)
+          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.7'", s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f"Expected one versionCode and versionName; found {n1}, {n2}")
           p.write_text(s)
-          print("JOS APK version set to 1.1.6 (versionCode 16)")
+          print("JOS APK version set to 1.1.7 (versionCode 17)")
           PY
 
       - name: Install the approved 3D JOS logo as the single native splash
