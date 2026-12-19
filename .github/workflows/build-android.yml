@@ -74,6 +74,8 @@ jobs:
           cp order-chat.html www/order-chat.html
           cp chat.html www/chat.html
           cp manifest.json service-worker.js jos-icon-192.png jos-icon-512.png jos-icon-pwa-192-v3.png jos-icon-pwa-512-v3.png jos-splash-screen.webp www/
+          mkdir -p www/android-branding/splash-768
+          cp android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png www/android-branding/splash-768/
 
       - name: Configure one full-screen 3D splash for APK only
         run: |
@@ -346,12 +348,12 @@ jobs:
           import re
           p=Path("android/app/build.gradle")
           s=p.read_text()
-          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 17', s, count=1)
-          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.7'", s, count=1)
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 18', s, count=1)
+          s,n2=re.subn(r'versionName\s+[\'"][^\'"]+[\'"]', "versionName '1.1.8'", s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f"Expected one versionCode and versionName; found {n1}, {n2}")
           p.write_text(s)
-          print("JOS APK version set to 1.1.7 (versionCode 17)")
+          print("JOS APK version set to 1.1.8 (versionCode 18)")
           PY
 
       - name: Install the approved 3D JOS logo as the single native splash
@@ -515,6 +517,8 @@ jobs:
       - name: Verify packaged web app
         run: |
           test -s www/index.html
+          test -s www/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png
+          grep -q 'src="/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png"' www/index.html
           test -s www/chat.html
           test -s www/ketentuan-layanan.html
           grep -q "Ketentuan Layanan" www/ketentuan-layanan.html
