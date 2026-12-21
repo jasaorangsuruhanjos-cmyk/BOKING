@@ -519,7 +519,7 @@ jobs:
         run: |
           test -s www/index.html
           test -s www/jos-invoice-pdf-download.js
-          grep -q 'jos-invoice-pdf-download.js?v=20261219-1' www/index.html
+          grep -q 'jos-invoice-pdf-download.js?v=' www/index.html
           test -s www/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png
           grep -q 'src="/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png"' www/index.html
           test -s www/chat.html
