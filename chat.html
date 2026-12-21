@@ -327,17 +327,25 @@ async function sendChatMessage({message='',file=null,mediaType=null,coords=null}
   await db.from('jos_chat_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversationId);
   // Pastikan pesan pelanggan sudah tampil di percakapan sebelum indikator mengetik muncul.
   await load();
+  // Notifikasi Telegram dikirim segera setelah pesan tersimpan, sebelum menunggu AI.
+  const notify=await db.functions.invoke('jos-staging-chat',{body:{action:'notify_customer_message',environment:'production',conversation_id:conversationId,message_id:inserted.id}});
   let aiResult=null;
   if((!file && message) || mediaType==='image'){
    showTyping();
    $('status').textContent='JOS sedang mengetik...';
-   aiResult=await db.functions.invoke('jos-production-ai',{body:{environment:'production',conversation_id:conversationId,message_id:inserted.id}});
-   await load();
-   hideTyping();
+   try{
+    aiResult=await db.functions.invoke('jos-production-ai',{body:{environment:'production',conversation_id:conversationId,message_id:inserted.id}});
+    await load();
+   }catch(aiError){
+    aiResult={error:aiError};
+   }finally{
+    hideTyping();
+   }
   }
-  const notify=await db.functions.invoke('jos-staging-chat',{body:{action:'notify_customer_message',environment:'production',conversation_id:conversationId,message_id:inserted.id}});
   if(aiResult?.error||aiResult?.data?.error){
-   $('status').textContent='Pesan tersimpan. Admin JOS sudah diberi notifikasi; AI belum dapat membalas.';
+   $('status').textContent=notify.error||notify.data?.success!==true
+    ?'Pesan tersimpan, tetapi notifikasi Telegram gagal. AI belum dapat membalas.'
+    :'Pesan tersimpan dan notifikasi Telegram terkirim. AI sedang bermasalah; admin dapat melanjutkan chat.';
   }else{
    $('status').textContent=notify.error||notify.data?.success!==true?'Pesan tersimpan. Notifikasi Telegram belum aktif.':'Pesan terkirim ke Admin JOS.';
   }
