@@ -196,7 +196,7 @@ function render(rows){
    ticks.textContent='✓✓';
    ticks.title=row.delivery_status==='read'?'Admin sudah membaca pesan':'Pesan berhasil terkirim';time.append(ticks);
   }
-  bubble.append(time);box.append(bubble);added=true;
+  bubble.append(time);const typing=box.querySelector('#josTypingIndicator');if(typing)box.insertBefore(bubble,typing);else box.append(bubble);added=true;
  });
  if(added&&nearBottom)box.scrollTop=box.scrollHeight;
 }
