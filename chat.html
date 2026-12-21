@@ -72,6 +72,8 @@ const $=id=>document.getElementById(id);
 let conversationId=null,pollTimer=null,busy=false;
 const GUEST_SESSION_KEY='jos-chat-guest-session-v1';
 let guestSession=null;
+let guestPendingMessageId=null;
+let guestTypingTimer=null;
 try{guestSession=JSON.parse(sessionStorage.getItem(GUEST_SESSION_KEY)||'null');}catch(_){guestSession=null;}
 $('back').addEventListener('click',()=>{
  try{
@@ -164,8 +166,8 @@ function render(rows){
    const ticks=bubble.querySelector('.ticks');
    if(ticks){
     ticks.className='ticks'+(row.delivery_status==='read'?' read':'');
-    ticks.textContent=row.delivery_status==='sent'?'✓':'✓✓';
-    ticks.title=row.delivery_status==='read'?'Admin sudah membalas percakapan ini':row.delivery_status==='delivered'?'Notifikasi diterima Telegram admin':'Pesan tersimpan';
+    ticks.textContent='✓✓';
+    ticks.title=row.delivery_status==='read'?'Admin sudah membaca pesan':'Pesan berhasil terkirim';
    }
    return;
   }
@@ -191,8 +193,8 @@ function render(rows){
   const time=document.createElement('time');time.textContent=new Date(row.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
   if(row.sender_role==='customer'){
    const ticks=document.createElement('span');ticks.className='ticks'+(row.delivery_status==='read'?' read':'');
-   ticks.textContent=row.delivery_status==='sent'?'✓':'✓✓';
-   ticks.title=row.delivery_status==='read'?'Admin sudah membalas percakapan ini':row.delivery_status==='delivered'?'Notifikasi diterima Telegram admin':'Pesan tersimpan';time.append(ticks);
+   ticks.textContent='✓✓';
+   ticks.title=row.delivery_status==='read'?'Admin sudah membaca pesan':'Pesan berhasil terkirim';time.append(ticks);
   }
   bubble.append(time);box.append(bubble);added=true;
  });
@@ -207,10 +209,18 @@ async function load(){
    $('tools').style.display='none';
    const result=await db.functions.invoke('jos-staging-chat',{body:{action:'guest_poll',conversation_id:guestSession.conversation_id,guest_token:guestSession.guest_token}});
    if(result.error||result.data?.closed){showGuestClosed(result.data?.error||result.error?.message||undefined);return;}
-   render(result.data?.messages||[]);
+   const guestMessages=result.data?.messages||[];
+   render(guestMessages);
+   if(guestPendingMessageId){
+    const sentIndex=guestMessages.findIndex(row=>String(row.id)===String(guestPendingMessageId));
+    const aiReplied=sentIndex>=0&&guestMessages.slice(sentIndex+1).some(row=>row.sender_role==='admin');
+    if(aiReplied){
+     guestPendingMessageId=null;clearTimeout(guestTypingTimer);guestTypingTimer=null;hideTyping();
+    }
+   }
    conversationId=guestSession.conversation_id;
    $('form').style.display='flex';
-   $('status').textContent='Chat tamu • '+guestSession.name+' • akan dihapus setelah 30 menit tanpa aktivitas.';
+   $('status').textContent=guestPendingMessageId?'JOS sedang mengetik...':'Chat tamu • '+guestSession.name+' • akan dihapus setelah 30 menit tanpa aktivitas.';
    return;
   }
   guestSession=null;sessionStorage.removeItem(GUEST_SESSION_KEY);$('guestInfo').hidden=true;$('tools').style.display='flex';
@@ -291,8 +301,17 @@ async function sendChatMessage({message='',file=null,mediaType=null,coords=null}
     if(result.data?.closed){showGuestClosed(result.data?.error);return;}
     throw new Error(result.data?.error||result.error?.message||'Pesan gagal dikirim.');
    }
+   guestPendingMessageId=result.data.message_id;
+   showTyping();
+   $('status').textContent='JOS sedang mengetik...';
+   clearTimeout(guestTypingTimer);
+   guestTypingTimer=setTimeout(()=>{
+    if(guestPendingMessageId){
+     guestPendingMessageId=null;hideTyping();
+     $('status').textContent='Pesan sudah terkirim. AI belum membalas; Admin JOS dapat melanjutkan.';
+    }
+   },90000);
    await load();
-   $('status').textContent=result.data.telegram_notified?'Pesan terkirim ke Admin JOS.':'Pesan tersimpan, tetapi notifikasi admin belum terkirim.';
    return;
   }
   conversationId=conversationId||await ensureConversation(user);
@@ -349,8 +368,11 @@ async function sendChatMessage({message='',file=null,mediaType=null,coords=null}
   }else{
    $('status').textContent=notify.error||notify.data?.success!==true?'Pesan tersimpan. Notifikasi Telegram belum aktif.':'Pesan terkirim ke Admin JOS.';
   }
- }catch(err){hideTyping();$('status').textContent='Gagal mengirim: '+(err.message||'Coba lagi.');}
- finally{hideTyping();$('send').disabled=false;}
+ }catch(err){
+  if(guestPendingMessageId){guestPendingMessageId=null;clearTimeout(guestTypingTimer);guestTypingTimer=null;}
+  hideTyping();$('status').textContent='Gagal mengirim: '+(err.message||'Coba lagi.');
+ }
+ finally{if(!guestPendingMessageId)hideTyping();$('send').disabled=false;}
 }
 $('form').addEventListener('submit',async e=>{e.preventDefault();const message=$('message').value.trim();if(!message)return;$('message').value='';await sendChatMessage({message});});
 $('photoBtn').addEventListener('click',()=>$('mediaFile').click());
