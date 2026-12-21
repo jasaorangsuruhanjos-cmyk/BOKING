@@ -3162,7 +3162,7 @@ document.getElementById('overlay')?.addEventListener('click',function(event){
 (function () {
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./service-worker.js', { scope: './' })
+    navigator.serviceWorker.register('./service-worker.js', { scope: './', updateViaCache: 'none' })
       .then(function (registration) {
         console.info('JOS PWA aktif:', registration.scope);
       })
@@ -3785,7 +3785,7 @@ document.addEventListener('click',event=>{
 })();
 </script>
 
-<script src="/jos-invoice-pdf-download.js?v=20261219-1"></script>
+<script src="/jos-invoice-pdf-download.js?v=20261221-1"></script>
 
 </body>
 
