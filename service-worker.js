@@ -36,7 +36,7 @@ self.addEventListener("fetch", (event) => {
     );
 
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: "no-store" });
 
       if (response.ok) return response;
 
