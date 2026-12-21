@@ -328,7 +328,7 @@ async function sendChatMessage({message='',file=null,mediaType=null,coords=null}
   // Pastikan pesan pelanggan sudah tampil di percakapan sebelum indikator mengetik muncul.
   await load();
   let aiResult=null;
-  if(!file && message){
+  if((!file && message) || mediaType==='image'){
    showTyping();
    $('status').textContent='JOS sedang mengetik...';
    aiResult=await db.functions.invoke('jos-production-ai',{body:{environment:'production',conversation_id:conversationId,message_id:inserted.id}});
