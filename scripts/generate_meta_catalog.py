@@ -28,7 +28,7 @@ def decode(value: str) -> str:
 
 
 def attr(attrs: str, name: str) -> str:
-    match = re.search(r'\\b' + re.escape(name) + r'="([^"]*)"', attrs, re.I)
+    match = re.search(r'\b' + re.escape(name) + r'="([^"]*)"', attrs, re.I)
     return decode(match.group(1)) if match else ""
 
 
@@ -43,7 +43,7 @@ def rupiah(value: int) -> str:
 
 
 def first_rupiah(text: str) -> int | None:
-    match = re.search(r"Rp\\s*([0-9][0-9.\\,]*)", text, re.I)
+    match = re.search(r"Rp\s*([0-9][0-9.\,]*)", text, re.I)
     if not match:
         return None
     digits = re.sub(r"[^0-9]", "", match.group(1))
@@ -51,16 +51,16 @@ def first_rupiah(text: str) -> int | None:
 
 
 def parse_options(source: str) -> dict[str, list[str]]:
-    match = re.search(r"const\\s+JOS_SERVICE_OPTIONS\\s*=\\s*\\{([\\s\\S]*?)\\n\\};", source)
+    match = re.search(r"const\s+JOS_SERVICE_OPTIONS\s*=\s*\{([\s\S]*?)\n\};", source)
     if not match:
         raise RuntimeError("JOS_SERVICE_OPTIONS tidak ditemukan di index.html")
     options: dict[str, list[str]] = {}
     for line in match.group(1).splitlines():
-        entry = re.match(r"\\s*'([^']+)'\\s*:\\s*\\[(.*?)\\]\\s*,?\\s*$", line)
+        entry = re.match(r"\s*'([^']+)'\s*:\s*\[(.*?)\]\s*,?\s*$", line)
         if not entry:
             continue
         name, raw = entry.groups()
-        options[name] = [decode(x) for x in re.findall(r"'((?:\\\\.|[^'])*)'", raw)]
+        options[name] = [decode(x) for x in re.findall(r"'((?:\\.|[^'])*)'", raw)]
     return options
 
 
@@ -74,13 +74,13 @@ def extract_services(source: str) -> list[dict[str, str]]:
     options_by_service = parse_options(source)
 
     og_image = re.search(
-        r'<meta\\s+property="og:image"\\s+content="([^"]+)"',
+        r'<meta\s+property="og:image"\s+content="([^"]+)"',
         source,
         re.I,
     )
     image_url = decode(og_image.group(1)) if og_image else SITE + "jos-icon-192.png"
 
-    cards = re.findall(r'<article class="service"([^>]*)>([\\s\\S]*?)</article>', source)
+    cards = re.findall(r'<article class="service"([^>]*)>([\s\S]*?)</article>', source)
     if not cards:
         raise RuntimeError("Tidak ada kartu layanan .service yang ditemukan")
 
