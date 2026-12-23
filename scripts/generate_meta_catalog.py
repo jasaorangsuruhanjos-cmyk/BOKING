@@ -38,6 +38,10 @@ def slugify(value: str) -> str:
     return value or "service"
 
 
+def rupiah(value: int) -> str:
+    return "Rp" + f"{value:,}".replace(",", ".")
+
+
 def first_rupiah(text: str) -> int | None:
     match = re.search(r"Rp\\s*([0-9][0-9.\\,]*)", text, re.I)
     if not match:
@@ -104,8 +108,8 @@ def extract_services(source: str) -> list[dict[str, str]]:
             if not base_prices:
                 # Split details so an incremental rate (e.g. later electrical points)
                 # is not mistaken for the service's starting price.
-                detail_parts = re.split(r"[;。]", detail)
-                base_prices = [p for p in (first_rupiah(x) for x in detail_parts) if p is not None]
+                first_price = first_rupiah(detail)
+                base_prices = [first_price] if first_price is not None else []
 
         if not base_prices:
             raise RuntimeError(f"Tarif awal tidak ditemukan untuk layanan: {name}")
@@ -119,11 +123,11 @@ def extract_services(source: str) -> list[dict[str, str]]:
         choices = " | ".join(option_text) if option_text else detail
         full_description = (
             f"{description} {choices} "
-            f"Tarif pelanggan mulai Rp{customer_price:,}/layanan "
+            f"Tarif pelanggan mulai {rupiah(customer_price)}/layanan "
             f"(sudah termasuk admin JOS 20%); harga akhir mengikuti pilihan, "
             f"jumlah mitra, volume, jarak, dan kondisi pekerjaan. "
             f"Area layanan JOS: Jabodetabek."
-        ).replace(",", ".")[:5000]
+        )[:5000]
 
         item_id = "jos-" + slugify(name)
         if item_id in seen:
