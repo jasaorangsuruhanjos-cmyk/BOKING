@@ -1,0 +1,42 @@
+name: Update JOS Meta Catalog Feed
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/generate_meta_catalog.py"
+      - ".github/workflows/meta-catalog.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jos-meta-catalog-feed
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout JOS website
+        uses: actions/checkout@v4
+
+      - name: Generate CSV from website service data
+        run: python3 scripts/generate_meta_catalog.py
+
+      - name: Publish updated feed
+        run: |
+          if git diff --quiet -- meta-catalog.csv; then
+            echo "Feed unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add meta-catalog.csv
+          git commit -m "Refresh Meta catalog from JOS website"
+          git push
