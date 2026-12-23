@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate Meta's CSV feed from the live JOS service cards in index.html.
 
+Regenerate after catalog pricing logic validation (2026-12-24).
+
 The website's service cards and JOS_SERVICE_OPTIONS are the source of truth.
 No customer, order, or payment data is read.
 """
