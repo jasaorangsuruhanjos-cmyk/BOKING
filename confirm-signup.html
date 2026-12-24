@@ -20,8 +20,8 @@
 <script>
 (function(){
  'use strict';
- const params=new URLSearchParams(location.search);
- const raw=params.get('confirmation_url');
+ // ConfirmationURL ditempatkan di fragment agar query internalnya tidak terpotong oleh parameter luar.
+ const raw=location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
  const button=document.getElementById('confirmBtn');
  const msg=document.getElementById('msg');
  const fail=text=>{msg.textContent=text;msg.classList.remove('hidden');button.disabled=true;};
