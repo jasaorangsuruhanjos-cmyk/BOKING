@@ -125,6 +125,7 @@
       return `<article class="jos-production-notice ${item.is_read ? '' : 'unread'}" data-id="${escapeHtml(item.id)}">
         <h3>${escapeHtml(item.title)}</h3>
         <p>${escapeHtml(item.body)}</p>
+        ${item.image_url ? '<a href="'+escapeHtml(item.image_url)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(item.image_url)+'" alt="Foto notifikasi" loading="lazy" style="display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin:9px 0"></a>' : ''}
         <time>${escapeHtml(formatted)}${item.is_read ? ' · Sudah dibaca' : ' · Belum dibaca'}</time>
       </article>`;
     }).join('');
@@ -136,7 +137,7 @@
   async function loadNotifications() {
     if (!db || !currentUserId) return;
     const { data, error } = await db.from(TABLE)
-      .select('id,title,body,is_read,created_at,order_id,event_key')
+      .select('id,title,body,image_url,is_read,created_at,order_id,event_key')
       .eq('customer_id', currentUserId)
       .eq('source_app', 'JOS')
       .eq('environment', ENVIRONMENT)
