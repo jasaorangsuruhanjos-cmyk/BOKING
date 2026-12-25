@@ -12,6 +12,7 @@
   let currentUserId = null;
   let channel = null;
   let rows = [];
+  let selectedNotificationId = null;
   let isOpen = false;
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -46,7 +47,7 @@
       .jos-production-notice.unread{background:#f2f8ff;border-color:#b9d9f2}
       .jos-production-notice h3{margin:0 0 7px;font-size:14px;color:#07569a}
       .jos-production-notice p{margin:0;color:#496176;font-size:12px;line-height:1.55;white-space:pre-line}
-      .jos-production-notice time{display:block;margin-top:9px;color:#8294a4;font-size:10px}
+      .jos-production-notice{cursor:pointer}.jos-production-notice:focus{outline:2px solid #75add8;outline-offset:2px}.jos-production-detail{margin-top:12px;padding-top:12px;border-top:1px solid #dce9f4}.jos-production-detail img{display:block;width:100%;max-height:60vh;height:auto;object-fit:contain;border-radius:10px;background:#f4f8fb}.jos-production-detail .full-message{margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:#304d63;font-size:13px;line-height:1.65}.jos-production-detail .detail-label{font-size:10px;color:#8294a4;margin:8px 0 4px}.jos-production-notice time{display:block;margin-top:9px;color:#8294a4;font-size:10px}
       .jos-production-empty{padding:32px 12px;text-align:center;color:#71869a;font-size:13px}
       @media(max-width:380px){
         .top{padding-left:10px!important;padding-right:10px!important}
@@ -122,15 +123,25 @@
       const formatted = date && !Number.isNaN(date.getTime())
         ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
         : '';
-      return `<article class="jos-production-notice ${item.is_read ? '' : 'unread'}" data-id="${escapeHtml(item.id)}">
+      const expanded = selectedNotificationId === item.id;
+      const image = item.image_url ? '<img src="'+escapeHtml(item.image_url)+'" alt="Foto notifikasi" loading="lazy">' : '';
+      return `<article class="jos-production-notice ${item.is_read ? '' : 'unread'}" data-id="${escapeHtml(item.id)}" tabindex="0" role="button" aria-expanded="${expanded}">
         <h3>${escapeHtml(item.title)}</h3>
-        <p>${escapeHtml(item.body)}</p>
-        ${item.image_url ? '<a href="'+escapeHtml(item.image_url)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(item.image_url)+'" alt="Foto notifikasi" loading="lazy" style="display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin:9px 0"></a>' : ''}
-        <time>${escapeHtml(formatted)}${item.is_read ? ' · Sudah dibaca' : ' · Belum dibaca'}</time>
+        ${expanded ? '<div class="jos-production-detail">'+image+'<div class="detail-label">ISI PESAN</div><div class="full-message">'+escapeHtml(item.body)+'</div><time>'+escapeHtml(formatted)+(item.is_read ? ' · Sudah dibaca' : ' · Belum dibaca')+'</time></div>' : ''}
       </article>`;
     }).join('');
-    list.querySelectorAll('.jos-production-notice.unread').forEach((card) => {
-      card.addEventListener('click', () => markRead(card.dataset.id));
+    list.querySelectorAll('.jos-production-notice').forEach((card) => {
+      const toggle = async () => {
+        const id = card.dataset.id;
+        selectedNotificationId = selectedNotificationId === id ? null : id;
+        const item = rows.find((entry) => String(entry.id) === String(id));
+        if (selectedNotificationId && item && !item.is_read) await markRead(id);
+        else renderList();
+      };
+      card.addEventListener('click', toggle);
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); }
+      });
     });
   }
 
