@@ -1868,6 +1868,39 @@ const josDb=window.supabase.createClient(
     storageKey:'jos-customer-auth'
   }}
 );
+/* Pelacakan statistik website JOS. Tidak merekam nama, nomor WA, isi formulir,
+   token login, atau parameter URL. Berlaku juga pada WebView APK. */
+(()=>{
+ try{
+  const makeId=()=>crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));
+  let visitor=localStorage.getItem('jos_analytics_visitor');
+  if(!visitor){visitor=makeId();localStorage.setItem('jos_analytics_visitor',visitor);}
+  let session=sessionStorage.getItem('jos_analytics_session');
+  if(!session){session=makeId();sessionStorage.setItem('jos_analytics_session',session);}
+  const device=/tablet|ipad/i.test(navigator.userAgent)?'tablet':/mobile|android|iphone/i.test(navigator.userAgent)?'mobile':'desktop';
+  const pagePath=location.pathname.slice(0,500)||'/';
+  const send=async(eventType,label)=>{
+   try{
+    await josDb.from('jos_website_analytics').insert({
+     event_type:eventType,page_path:pagePath,
+     event_label:label?String(label).slice(0,120):null,
+     referrer:document.referrer?new URL(document.referrer).origin:null,
+     device_type:device,visitor_id:visitor,session_id:session
+    });
+   }catch(e){console.debug('Statistik JOS tidak terkirim:',e?.message||e);}
+  };
+  const pageKey='jos_analytics_seen_'+pagePath;
+  if(!sessionStorage.getItem(pageKey)){sessionStorage.setItem(pageKey,'1');send('page_view',null);}
+  let lastClick=0;
+  document.addEventListener('click',event=>{
+   const target=event.target?.closest?.('a,button,[role="button"]');
+   if(!target||target.disabled||Date.now()-lastClick<700)return;
+   lastClick=Date.now();
+   const label=target.getAttribute('data-analytics-label')||target.getAttribute('aria-label')||target.innerText||target.textContent||target.getAttribute('href')||'interaksi';
+   send('click',String(label).replace(/\s+/g,' ').trim().slice(0,120));
+  },{passive:true});
+ }catch(e){console.debug('Pelacak statistik JOS tidak aktif:',e);}
+})(); 
 // Tidak ada sesi Guest/anonim otomatis. Pelanggan wajib daftar dan login.
 
 // Setiap peran memakai client dan penyimpanan sesi yang benar-benar terpisah.
