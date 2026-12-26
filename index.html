@@ -1877,18 +1877,35 @@ const josDb=window.supabase.createClient(
   if(!visitor){visitor=makeId();localStorage.setItem('jos_analytics_visitor',visitor);}
   let session=sessionStorage.getItem('jos_analytics_session');
   if(!session){session=makeId();sessionStorage.setItem('jos_analytics_session',session);}
-  const device=/tablet|ipad/i.test(navigator.userAgent)?'tablet':/mobile|android|iphone/i.test(navigator.userAgent)?'mobile':'desktop';
+  const ua=navigator.userAgent||'';
+  const device=/tablet|ipad/i.test(ua)?'tablet':/mobile|android|iphone/i.test(ua)?'mobile':'desktop';
+  const browser=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/SamsungBrowser\//.test(ua)?'Samsung Internet':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Lainnya';
+  const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Mac OS/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Lainnya';
   const pagePath=location.pathname.slice(0,500)||'/';
+  const params=new URLSearchParams(location.search);
+  let refHost='';try{refHost=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';}catch(_){}
+  const currentSource=params.get('utm_source')||refHost||'Langsung / tidak diketahui';
+  const currentMedium=params.get('utm_medium')||(refHost?'referral':'direct');
+  let attribution={source:currentSource,medium:currentMedium,campaign:params.get('utm_campaign')||''};
+  try{const saved=localStorage.getItem('jos_analytics_attribution');if(saved&&!params.get('utm_source')&&!refHost)attribution=JSON.parse(saved);else localStorage.setItem('jos_analytics_attribution',JSON.stringify(attribution));}catch(_){}
   const send=async(eventType,label)=>{
    try{
     await josDb.from('jos_website_analytics').insert({
      event_type:eventType,page_path:pagePath,
      event_label:label?String(label).slice(0,120):null,
      referrer:document.referrer?new URL(document.referrer).origin:null,
-     device_type:device,visitor_id:visitor,session_id:session
+     device_type:device,visitor_id:visitor,session_id:session,
+     traffic_source:String(attribution.source||'Langsung / tidak diketahui').slice(0,120),
+     traffic_medium:String(attribution.medium||'direct').slice(0,80),
+     traffic_campaign:String(attribution.campaign||'').slice(0,160)||null,
+     browser_name:browser,os_name:os,
+     language_code:String(navigator.language||'').slice(0,20)||null,
+     timezone_name:String(Intl.DateTimeFormat().resolvedOptions().timeZone||'').slice(0,80)||null,
+     landing_page:(sessionStorage.getItem('jos_analytics_landing')||pagePath).slice(0,500)
     });
    }catch(e){console.debug('Statistik JOS tidak terkirim:',e?.message||e);}
   };
+  if(!sessionStorage.getItem('jos_analytics_landing'))sessionStorage.setItem('jos_analytics_landing',pagePath);
   const pageKey='jos_analytics_seen_'+pagePath;
   if(!sessionStorage.getItem(pageKey)){sessionStorage.setItem(pageKey,'1');send('page_view',null);}
   let lastClick=0;
