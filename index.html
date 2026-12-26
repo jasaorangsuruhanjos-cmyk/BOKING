@@ -2089,12 +2089,16 @@ async function josCustomerGoogleSignIn(){
    window.JosAndroid.openGoogleAuth(data.url);
    return;
   }
+  // Tandai hanya alur OAuth website yang benar-benar dimulai dari tombol ini.
+  // Callback lama/URL tersisa tidak boleh dianggap sebagai login baru.
+  localStorage.setItem('jos_customer_google_oauth_started',String(Date.now()));
   const {error}=await josDb.auth.signInWithOAuth({
    provider:'google',
    options:{redirectTo:location.origin+location.pathname+'#akun'}
   });
   if(error)throw error;
  }catch(err){
+  try{localStorage.removeItem('jos_customer_google_oauth_started');}catch(_){}
   josMsg('josCustomerAuthMsg','Login Google gagal: '+(err.message||'Silakan coba lagi.'),true);
   josEl('josCustomerGoogleLogin').disabled=false;
  }
@@ -2179,22 +2183,37 @@ const josIsPasswordRecovery=
   josRecoveryHash==='reset-password' ||
   josRecoveryHashParams.get('type')==='recovery' ||
   (josRecoveryQuery.has('code') && josCustomerRecoveryPending);
-let josGoogleOAuthCompleting=!josIsPasswordRecovery && new URLSearchParams(location.search).has('code');
+const josGoogleOAuthStartedAt=(()=>{
+ try{return Number(localStorage.getItem('jos_customer_google_oauth_started')||0);}
+ catch(_){return 0;}
+})();
+const josGoogleOAuthPending=josGoogleOAuthStartedAt>0 && Date.now()-josGoogleOAuthStartedAt<10*60*1000;
+let josGoogleOAuthCompleting=!josIsPasswordRecovery && josGoogleOAuthPending && new URLSearchParams(location.search).has('code');
 (async()=>{
   const params=new URLSearchParams(location.search);
   const code=params.get('code');
   if(josIsPasswordRecovery)return;
   const hashParams=new URLSearchParams(location.hash.replace(/^#/,'')); 
   const oauthError=params.get('error_description')||params.get('error')||hashParams.get('error_description')||hashParams.get('error');
+  // Abaikan callback usang/asing. Bersihkan parameter OAuth dari URL tanpa
+  // menampilkan error PKCE kepada pelanggan yang belum menekan tombol Google.
+  if(!josGoogleOAuthPending){
+   if(code||params.has('error')||params.has('error_description')){
+    ['code','state','error','error_description'].forEach(key=>params.delete(key));
+    const cleanSearch=params.toString();
+    history.replaceState(null,'',location.pathname+(cleanSearch?'?'+cleanSearch:'')+location.hash);
+   }
+   return;
+  }
   if(oauthError){
+   try{localStorage.removeItem('jos_customer_google_oauth_started');}catch(_){}
    josMsg('josCustomerAuthMsg','Login Google ditolak: '+oauthError,true);
    josGoogleOAuthCompleting=false;
    return;
   }
   if(!code)return;
   try{
-   // Dengan detectSessionInUrl:false, hanya blok ini yang menukar PKCE code.
-   // Tidak ada getUser/updateUser sebelum session berhasil tersimpan.
+   // Hanya callback dari alur yang baru dimulai yang boleh menukar PKCE code.
    const {data,error}=await josDb.auth.exchangeCodeForSession(code);
    if(error)throw error;
    let user=data?.user||data?.session?.user||null;
@@ -2204,7 +2223,7 @@ let josGoogleOAuthCompleting=!josIsPasswordRecovery && new URLSearchParams(locat
     user=sessionData?.session?.user||null;
    }
    if(!user)throw Error('Google berhasil kembali, tetapi sesi login belum tersimpan. Silakan coba login kembali.');
-   const resolved=await josResolveGoogleCustomer(user);
+   let resolved=await josResolveGoogleCustomer(user);
    if(!resolved)throw Error('Akun Google ini memiliki jenis akun atau aplikasi berbeda dan tidak dapat dibuka sebagai pelanggan JOS.');
    resolved=await josEnsureCustomerTerms(resolved);
    history.replaceState(null,'',location.pathname+'#akun');
@@ -2218,6 +2237,7 @@ let josGoogleOAuthCompleting=!josIsPasswordRecovery && new URLSearchParams(locat
   }catch(err){
    josMsg('josCustomerAuthMsg','Login Google belum selesai: '+(err.message||'Kesalahan tidak diketahui.'),true);
   }finally{
+   try{localStorage.removeItem('jos_customer_google_oauth_started');}catch(_){}
    josGoogleOAuthCompleting=false;
   }
 })();
