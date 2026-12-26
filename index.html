@@ -1121,7 +1121,7 @@ body.jos-order-open .bottom{display:none!important}
 <div class="portal-card hidden" id="josMitraProfileBox"><h3>Portal Mitra</h3><p id="josMitraProfileStatus">Lengkapi pendaftaran mitra.</p><p class="portal-note">Kontak resmi bantuan JOS: <a href="mailto:admin@jasaorangsuruhan.my.id">admin@jasaorangsuruhan.my.id</a></p><form id="josMitraProfileForm"><label>Nama lengkap</label><input id="josMitraFullName" required=""/><label>WhatsApp</label><input id="josMitraFullWA" required=""/><label>Alamat domisili</label><textarea id="josMitraAddress" required=""></textarea><label>Kota/Kabupaten</label><input id="josMitraCity" required=""/><label>Keahlian layanan</label><input id="josMitraSkills" placeholder="Contoh: Cleaning, Pindahan, TKBM" required=""/><label>Pengalaman</label><textarea id="josMitraExperience"></textarea><button class="portal-submit">Simpan pendaftaran mitra</button></form><div class="hidden" id="josMitraDash"><h3>Orderan tersedia</h3><div class="portal-list" id="josMitraAvailable"></div><h3>Orderan saya</h3><div class="portal-list" id="josMitraMine"></div></div><button class="portal-submit" onclick="josPortalLogout()">Keluar dari akun mitra</button></div>
 <div class="portal-card hidden" id="josAdminDashboard"><h3>Dashboard Admin JOS</h3><div class="portal-actions"><button onclick="josAdminLoad('orders')">Semua Pesanan</button><button onclick="josAdminLoad('mitra')">Pendaftaran Mitra</button></div><div class="portal-list" id="josAdminData"></div><button class="portal-submit" onclick="josPortalLogout()">Keluar dari admin</button></div>
 </div></section>
-<section class="portal-layer" id="josPortalOrders"><div class="portal-wrap"><div class="portal-top"><h2>📦 Pesanan Saya</h2></div><div class="portal-card"><div class="portal-msg" id="josOrdersPortalMessage">Pesanan Anda dapat dibuat tanpa login. Gunakan sesi tamu di perangkat ini atau login akun pelanggan untuk melihat riwayat pesanan.</div><div id="josCustomerHistoryDates" class="jos-customer-history-dates" aria-label="Pilih tanggal riwayat pesanan"></div><div class="portal-list" id="josCustomerOrdersList"></div><div id="josOrdersAuthInvite" class="orders-auth-invite"><strong>Belum ada sesi pelanggan di perangkat ini</strong><p>Anda tetap bisa memesan tanpa membuat akun. Setelah pesanan dikirim, JOS membuat sesi tamu otomatis agar Anda dapat melihat status dan riwayat pesanan di perangkat ini. Login atau amankan akun tamu dengan email agar riwayat dapat dipulihkan saat berganti perangkat.</p><button type="button" class="portal-submit" onclick="openJosPortal('customer')">Login / Daftar (Opsional)</button></div></div></div></section>
+<section class="portal-layer" id="josPortalOrders"><div class="portal-wrap"><div class="portal-top"><h2>📦 Pesanan Saya</h2></div><div class="portal-card"><div class="portal-msg" id="josOrdersPortalMessage">Pesanan dapat dibuat tanpa login. Riwayat pesanan akan tampil otomatis di halaman ini setelah pesanan berhasil dikirim.</div><div id="josCustomerHistoryDates" class="jos-customer-history-dates" aria-label="Pilih tanggal riwayat pesanan"></div><div class="portal-list" id="josCustomerOrdersList"></div></div></div></section>
 <!-- CATATAN INTEGRASI: file ini memakai nama kolom orders huruf kecil snake_case
      (customer_id, kode_order, nama_pelanggan, whatsapp_pelanggan, alamat,
       nama_layanan, deskripsi, harga_jasa, upah_mitra, status, nama_mitra,
@@ -3048,13 +3048,13 @@ async function josLoadCustomerOrders(){
  const box=josEl('josCustomerOrdersList');if(!box)return;
  josRenderCustomerHistoryDates();
  const {data:sessionData,error:sessionError}=await josDb.auth.getSession();
- if(sessionError){josEl('josOrdersPortalMessage').textContent='Belum dapat memeriksa sesi akun. Silakan muat ulang halaman.';box.innerHTML='';josEl('josOrdersAuthInvite')?.classList.remove('hidden');josEl('josCustomerHistoryDates')?.classList.add('hidden');return;}
+ if(sessionError){josEl('josOrdersPortalMessage').textContent='Belum dapat memeriksa sesi akun. Silakan muat ulang halaman.';box.innerHTML='';josEl('josCustomerHistoryDates')?.classList.add('hidden');return;}
  const user=sessionData?.session?.user||null;
  if(!user || (user.user_metadata?.app_brand||'JOS')!=='JOS' || (!user.is_anonymous && (!user.email || user.user_metadata?.account_type!=='customer'))){
-  josEl('josOrdersPortalMessage').textContent='Silakan daftar atau login dengan akun pelanggan JOS, atau lanjutkan dengan akun tamu untuk melihat riwayat pesanan.';
-  box.innerHTML='';josEl('josOrdersAuthInvite')?.classList.remove('hidden');josEl('josCustomerHistoryDates')?.classList.add('hidden');return;
+  josEl('josOrdersPortalMessage').textContent='Belum ada pesanan di perangkat ini. Silakan pilih layanan dan buat pesanan tanpa perlu login atau daftar.';
+  box.innerHTML='';josEl('josCustomerHistoryDates')?.classList.add('hidden');return;
  }
- josEl('josOrdersAuthInvite')?.classList.add('hidden');josEl('josCustomerHistoryDates')?.classList.remove('hidden');
+ josEl('josCustomerHistoryDates')?.classList.remove('hidden');
  const {data,error}=await josDb.from('orders').select('*').eq('customer_id',user.id).order('dibuat_pada',{ascending:false}).limit(500);
  if(error){josEl('josOrdersPortalMessage').textContent='Gagal memuat pesanan: '+error.message;return;}
  const allOrders=data||[];
