@@ -353,9 +353,9 @@ jobs:
           gradle=app.read_text()
           dependency="implementation 'com.google.firebase:firebase-messaging:24.1.2'"
           if dependency not in gradle:
-              match=re.search(r'dependencies\\s*\\{',gradle)
+              match=re.search(r'dependencies\s*\{',gradle)
               if not match: raise SystemExit("App Gradle dependencies block missing")
-              gradle=gradle[:match.end()]+"\\n    "+dependency+gradle[match.end():]
+              gradle=gradle[:match.end()]+"\n    "+dependency+gradle[match.end():]
               app.write_text(gradle)
 
           manifest=Path("android/app/src/main/AndroidManifest.xml")
@@ -364,7 +364,7 @@ jobs:
           if permission not in xml:
               pos=xml.find("<application")
               if pos<0: raise SystemExit("Manifest application tag missing")
-              xml=xml[:pos]+permission+"\\n"+xml[pos:]
+              xml=xml[:pos]+permission+"\n"+xml[pos:]
           service='''        <service
                       android:name=".JosFirebaseMessagingService"
                       android:exported="false">
@@ -390,11 +390,11 @@ jobs:
               "import android.os.Build;",
               "import android.content.Context;"
           ]
-          first=src.find("\\n")
+          first=src.find("\n")
           for item in imports:
               if item not in src:
-                  src=src[:first+1]+item+"\\n"+src[first+1:]
-                  first=src.find("\\n")
+                  src=src[:first+1]+item+"\n"+src[first+1:]
+                  first=src.find("\n")
           old='''                  getBridge().getWebView().addJavascriptInterface(new JosAndroidBridge(), "JosAndroid");'''
           new='''                  getBridge().getWebView().addJavascriptInterface(new JosAndroidBridge(), "JosAndroid");
                   createJosNotificationChannel();
@@ -412,7 +412,7 @@ jobs:
           if "public String getFcmToken()" not in src:
               marker="              private class JosAndroidBridge {"
               if marker not in src: raise SystemExit("JosAndroidBridge marker missing")
-              src=src.replace(marker,marker+"\\n"+bridge.rstrip(),1)
+              src=src.replace(marker,marker+"\n"+bridge.rstrip(),1)
           helper='''              private void createJosNotificationChannel() {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationChannel channel = new NotificationChannel(
@@ -444,10 +444,10 @@ jobs:
               src=src.replace(marker,helper+marker,1)
           old2="                  setIntent(intent);"
           if old2 in src and "handleJosNotificationIntent(intent);" not in src:
-              src=src.replace(old2,old2+"\\n                  handleJosNotificationIntent(intent);",1)
+              src=src.replace(old2,old2+"\n                  handleJosNotificationIntent(intent);",1)
           main.write_text(src)
 
-          package=re.search(r'^package\\s+([\\w.]+);',src,re.M)
+          package=re.search(r'^package\s+([\w.]+);',src,re.M)
           if not package: raise SystemExit("Could not determine MainActivity package")
           service_file=main.parent/"JosFirebaseMessagingService.java"
           service_file.write_text("""package %s;
