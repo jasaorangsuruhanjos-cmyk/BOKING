@@ -321,8 +321,8 @@ jobs:
           import json
           cfg=json.loads(Path("google-services.json").read_text())
           apps=[c.get("client_info",{}).get("android_client_info",{}).get("package_name") for c in cfg.get("client",[])]
-          if cfg.get("project_info",{}).get("project_id") != "jos-booking-online":
-              raise SystemExit("Firebase project does not match JOS production")
+          if cfg.get("project_info",{}).get("project_id") != "jos-booking-notification":
+              raise SystemExit("Firebase project does not match JOS notification project")
           if "id.jos.pelanggan" not in apps:
               raise SystemExit("google-services.json does not contain id.jos.pelanggan")
           Path("android/app/google-services.json").write_text(Path("google-services.json").read_text())
