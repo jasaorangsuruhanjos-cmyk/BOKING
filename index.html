@@ -2959,7 +2959,9 @@ async function josLoadCustomerMitraProfiles(order){
     nama_lengkap:p.nama_lengkap,
     kota:p.kota,
     foto_profil_url:p.foto_profil_url,
-    rating:p.rating
+    rating:p.rating,
+    rating_count:p.rating_count,
+    status_akun:p.status_akun
    },
    coordinator:!!p.is_coordinator
   }));
@@ -2980,7 +2982,10 @@ function josRenderCustomerMitraProfiles(rows){
   const photo=p.foto_profil_url||p.avatar_url||p.foto_profil||p.foto_url||p.photo_url||p.foto||'';
   const avatar=photo?`<img class="mitra-found-avatar" src="${safe(photo)}" alt="Foto ${safe(name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="mitra-found-avatar mitra-found-placeholder" style="display:none">👤</span>`:`<span class="mitra-found-avatar mitra-found-placeholder">👤</span>`;
   const rating=p.rating??p.rata_rata_rating??p.rating_rata_rata;
-  return `<div class="mitra-found-person">${avatar}<div><div class="mitra-found-name">${safe(name)}</div>${city?`<div class="mitra-found-city">${safe(city)}</div>`:''}${rating!=null&&rating!==''?`<div class="mitra-found-city">★ ${safe(rating)}</div>`:''}${multiple?`<span class="mitra-found-role">${coordinator?'Koordinator':'Anggota Tim'}</span>`:''}</div></div>`;
+  const ratingCount=Number(p.rating_count||0);
+  const ratingLabel=rating!=null&&rating!==''?'⭐ '+Number(rating).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+' / 5':'⭐ Belum ada penilaian';
+  const activeLabel=String(p.status_akun||'').toLowerCase()==='aktif'?'Aktif':'Mitra JOS';
+  return `<div class="mitra-found-person">${avatar}<div><div class="mitra-found-name">${safe(name)}</div><div class="mitra-found-city" style="font-weight:850;color:#b77900">${ratingLabel}</div><div class="mitra-found-city">${ratingCount} penilaian pelanggan</div><div class="mitra-found-city" style="color:#16834b;font-weight:750">${safe(activeLabel)}</div>${city?`<div class="mitra-found-city">${safe(city)}</div>`:''}${multiple?`<span class="mitra-found-role">${coordinator?'Koordinator':'Anggota Tim'}</span>`:''}</div></div>`;
  }).join('')}</div></section>`;
 }
 let josCustomerHistorySelectedDate='';
