@@ -14,8 +14,8 @@ android {
     }
 }
 dependencies {
-    implementation platform('com.google.firebase:firebase-bom:35.3.0')
-    implementation 'com.google.firebase:firebase-messaging'
+    // FCM 25.0.1 retains Android 6.0 (API 23) support; 26.x requires API 24.
+    implementation 'com.google.firebase:firebase-messaging:25.0.1'
     implementation 'androidx.core:core:1.15.0'
 }
 // JOS Pelanggan: native FCM push + in-app order notification history.
