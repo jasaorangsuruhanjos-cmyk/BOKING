@@ -59,8 +59,8 @@
     startPolling();
   }
   function init() {
-    if (!window.JosAndroid || !window.josDb || !window.josDb.auth) return false;
-    db = window.josDb;
+    if (!window.JosAndroid || typeof josDb === 'undefined' || !josDb || !josDb.auth) return false;
+    db = josDb;
     db.auth.getSession().then(({ data }) => handleSession(data && data.session))
       .catch(error => log('Gagal membaca sesi pelanggan.', error));
     db.auth.onAuthStateChange((_event, session) => {
