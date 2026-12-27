@@ -1119,7 +1119,7 @@ body.jos-order-open .bottom{display:none!important}
 </div>
 
 <div class="portal-card hidden" id="josMitraProfileBox"><h3>Portal Mitra</h3><p id="josMitraProfileStatus">Lengkapi pendaftaran mitra.</p><p class="portal-note">Kontak resmi bantuan JOS: <a href="mailto:admin@jasaorangsuruhan.my.id">admin@jasaorangsuruhan.my.id</a></p><form id="josMitraProfileForm"><label>Nama lengkap</label><input id="josMitraFullName" required=""/><label>WhatsApp</label><input id="josMitraFullWA" required=""/><label>Alamat domisili</label><textarea id="josMitraAddress" required=""></textarea><label>Kota/Kabupaten</label><input id="josMitraCity" required=""/><label>Keahlian layanan</label><input id="josMitraSkills" placeholder="Contoh: Cleaning, Pindahan, TKBM" required=""/><label>Pengalaman</label><textarea id="josMitraExperience"></textarea><button class="portal-submit">Simpan pendaftaran mitra</button></form><div class="hidden" id="josMitraDash"><h3>Orderan tersedia</h3><div class="portal-list" id="josMitraAvailable"></div><h3>Orderan saya</h3><div class="portal-list" id="josMitraMine"></div></div><button class="portal-submit" onclick="josPortalLogout()">Keluar dari akun mitra</button></div>
-<div class="portal-card hidden" id="josAdminDashboard"><h3>Dashboard Admin JOS</h3><div class="portal-actions"><button onclick="josAdminLoad('orders')">Semua Pesanan</button><button onclick="josAdminLoad('mitra')">Pendaftaran Mitra</button></div><div class="portal-list" id="josAdminData"></div><button class="portal-submit" onclick="josPortalLogout()">Keluar dari admin</button></div>
+<div class="portal-card hidden" id="josAdminDashboard"><h3>Dashboard Admin JOS</h3><div class="portal-actions"><button onclick="josAdminLoad('orders')">Semua Pesanan</button><button onclick="josAdminLoad('mitra')">Pendaftaran Mitra</button><button onclick="josAdminLoad('reports')">Laporan Mitra</button></div><div class="portal-list" id="josAdminData"></div><button class="portal-submit" onclick="josPortalLogout()">Keluar dari admin</button></div>
 </div></section>
 <section class="portal-layer" id="josPortalOrders"><div class="portal-wrap"><div class="portal-top"><h2>📦 Pesanan Saya</h2></div><div class="portal-card"><div class="portal-msg" id="josOrdersPortalMessage">Pesanan dapat dibuat tanpa login. Riwayat pesanan akan tampil otomatis di halaman ini setelah pesanan berhasil dikirim.</div><div id="josCustomerHistoryDates" class="jos-customer-history-dates" aria-label="Pilih tanggal riwayat pesanan"></div><div class="portal-list" id="josCustomerOrdersList"></div></div></div></section>
 <!-- CATATAN INTEGRASI: file ini memakai nama kolom orders huruf kecil snake_case
@@ -3075,6 +3075,14 @@ async function josLoadCustomerOrders(){
   if(payError){console.warn('Status pembayaran belum dapat dimuat:',payError.message);josEl('josOrdersPortalMessage').textContent+=' Status pembayaran belum dapat dibaca: '+payError.message;}
   else for(const p of (payments||[]))if(!paymentByOrder.has(String(p.order_id)))paymentByOrder.set(String(p.order_id),p);
  }
+ const reportByOrder=new Map();
+ if(orderIds.length){
+  const {data:reports,error:reportError}=await josDb.from('jos_mitra_reports')
+   .select('id,order_id,category,status,admin_notes,created_at')
+   .in('order_id',orderIds).order('created_at',{ascending:false});
+  if(reportError){console.warn('Status laporan mitra belum dapat dimuat:',reportError.message);}
+  else for(const r of (reports||[]))if(!reportByOrder.has(String(r.order_id)))reportByOrder.set(String(r.order_id),r);
+ }
  // Ambil foto bukti pekerjaan dari tabel yang sama dengan portal Mitra dan Admin.
  const evidenceByCode=new Map();
  const orderCodes=selectedOrders.map(o=>o.kode_order).filter(Boolean);
@@ -3159,8 +3167,11 @@ async function josLoadCustomerOrders(){
   const isLiveJourney=!cancelled&&!isDone&&!awaitingCustomer&&(orderStatus.includes('perjalanan')||orderStatus.includes('menuju lokasi')||orderStatus.includes('pengerjaan')||orderStatus.includes('sedang dikerjakan'));
   const gpsKey=String(o.id).replace(/[^a-zA-Z0-9_-]/g,'');
   const liveGpsPanel=isLiveJourney?`<section class="jos-live-gps" data-jos-live-gps="${safe(o.id)}"><h4>📍 Lokasi Mitra JOS — Live</h4><p>Posisi Mitra diperbarui otomatis selama perjalanan menuju lokasi Anda.</p><div class="jos-live-gps-meta"><span class="jos-gps-distance">Jarak: menghitung...</span><span class="jos-gps-eta">Estimasi: menghitung...</span></div><div class="jos-live-gps-map" id="jos-live-gps-map-${gpsKey}"></div><a class="jos-gps-directions" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(o.alamat||'')}" target="_blank" rel="noopener">Buka peta / navigasi</a><small class="gps-updated">Menunggu sinyal GPS Mitra...</small></section>`:'';
-  const detailContent=`<small style="display:block;line-height:1.7;color:#617789;margin-top:10px">Nama pemesan: ${safe(o.nama_pelanggan)}<br>WhatsApp: ${safe(o.whatsapp_pelanggan)}<br>Alamat: ${safe(o.alamat)}<br>Detail: ${safe(o.deskripsi)}<br>Total tagihan: ${safe(rupiah(payment?.total_tagihan??o.harga_jasa??0))}<br>Status pembayaran: ${safe(payment?.status_pembayaran||o.payment_status||'Menunggu pembayaran')}<br>Status database: ${safe(o.status||'Diterima')}<br>Dibuat: ${o.dibuat_pada?new Date(o.dibuat_pada).toLocaleString('id-ID'):'-'}</small>${liveGpsPanel}${timeline}${customerConfirmHtml}`;
-  return isDone?`<article class="order-track-card customer-done-card"><details><summary>${summary}</summary><div class="customer-done-details">${detailContent}</div></details></article>`:`<article class="order-track-card">${summary}${detailContent}</article>`;
+  const existingReport=reportByOrder.get(String(o.id));
+  const reportStatusHtml=existingReport?`<div style="margin:10px 0;padding:11px;border:1px solid #f0c9c5;border-radius:10px;background:#fff8f7;color:#8e2b25"><b>⚑ Laporan Mitra: ${safe(existingReport.status)}</b><br><small>${safe(existingReport.category)}${existingReport.admin_notes?'<br>Catatan admin: '+safe(existingReport.admin_notes):''}</small></div>`:''; 
+  const reportButton=hasMitra&&!cancelled&&!existingReport?`<button type="button" onclick="josOpenMitraReport('${safe(o.id)}')" style="display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px solid #d94841;border-radius:11px;background:#fff7f6;color:#b42318;font-weight:850">⚑ Laporkan Mitra</button>`:'';
+  const detailContent=`<small style="display:block;line-height:1.7;color:#617789;margin-top:10px">Nama pemesan: ${safe(o.nama_pelanggan)}<br>WhatsApp: ${safe(o.whatsapp_pelanggan)}<br>Alamat: ${safe(o.alamat)}<br>Detail: ${safe(o.deskripsi)}<br>Total tagihan: ${safe(rupiah(payment?.total_tagihan??o.harga_jasa??0))}<br>Status pembayaran: ${safe(payment?.status_pembayaran||o.payment_status||'Menunggu pembayaran')}<br>Status database: ${safe(o.status||'Diterima')}<br>Dibuat: ${o.dibuat_pada?new Date(o.dibuat_pada).toLocaleString('id-ID'):'-'}</small>${reportStatusHtml}${liveGpsPanel}${timeline}${customerConfirmHtml}`;
+  return isDone?`<article class="order-track-card customer-done-card"><div>${summary}${reportButton}</div><details><summary>Lihat rincian pesanan</summary><div class="customer-done-details">${detailContent}</div></details></article>`:`<article class="order-track-card">${summary}${reportButton}${detailContent}</article>`;
  }).join('')||'<p>Belum ada pesanan pada tanggal ini.</p>';
 }
 
@@ -3170,11 +3181,46 @@ async function josAdminLoad(kind){
     if(kind==='orders'){
       const {data,error}=await josAdminDb.from('orders').select('*').order('dibuat_pada',{ascending:false}).limit(100);if(error)throw error;
       box.innerHTML=(data||[]).map(o=>`<div class="portal-item"><strong>${o.kode_order||''} • ${o.nama_layanan||''}</strong><small>${o.nama_pelanggan||''} • ${o.whatsapp_pelanggan||''}<br>${o.alamat||''}<br>Status: ${o.status||''}</small><button onclick="josAdminSetOrder('${o.id}','Menunggu konfirmasi')">Menunggu konfirmasi</button><button onclick="josAdminSetOrder('${o.id}','Mencari mitra untuk di tugaskan')">Cari mitra</button><button onclick="josAdminSetOrder('${o.id}','Tersedia')">Tampilkan ke mitra</button><button onclick="josAdminSetOrder('${o.id}','Konfirmasi payment')">Konfirmasi payment</button><button onclick="josAdminSetOrder('${o.id}','Mitra ditugaskan')">Mitra ditugaskan</button><button onclick="josAdminSetOrder('${o.id}','Pengerjaan berlangsung')">Pengerjaan berlangsung</button><button onclick="josAdminSetOrder('${o.id}','Selesai')">Selesai</button><button class="reject" onclick="josAdminSetOrder('${o.id}','Dibatalkan')">Batalkan</button></div>`).join('')||'<p>Belum ada pesanan.</p>';
+    }else if(kind==='reports'){
+      const {data,error}=await josAdminDb.from('jos_mitra_reports').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw error;
+      const safeReport=v=>String(v??'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      box.innerHTML=(data||[]).map(r=>`<div class="portal-item"><strong>⚑ ${safeReport(r.category)} • ${safeReport(r.kode_order)}</strong><small>Pelanggan: ${safeReport(r.customer_name)} • ${safeReport(r.customer_whatsapp)}<br>Mitra: ${safeReport(r.mitra_nama)} • ${safeReport(r.mitra_whatsapp)}<br>${safeReport(r.details)}<br>Status: <b>${safeReport(r.status)}</b><br>${r.evidence_url?`Bukti: <a href="${safeReport(r.evidence_url)}" target="_blank" rel="noopener">Buka tautan bukti</a><br>`:''}Dikirim: ${r.created_at?new Date(r.created_at).toLocaleString('id-ID'):'-'}</small><button type="button" onclick="josAdminUpdateMitraReport('${r.id}','ditinjau')">Tandai ditinjau</button><button type="button" onclick="josAdminUpdateMitraReport('${r.id}','ditindaklanjuti')">Tindak lanjuti</button><button type="button" onclick="josAdminUpdateMitraReport('${r.id}','selesai')">Selesaikan</button><button type="button" class="reject" onclick="josAdminUpdateMitraReport('${r.id}','ditolak')">Tolak laporan</button></div>`).join('')||'<p>Belum ada laporan mitra.</p>';
     }else{
       const {data,error}=await josAdminDb.from('jos_mitra_profiles').select('*').limit(100);if(error)throw error;
       box.innerHTML=(data||[]).map(m=>`<div class="portal-item"><strong>${m.nama_lengkap||''}</strong><small>${m.whatsapp||''} • ${m.kota||''}<br>Keahlian: ${(m.layanan_keahlian||[]).join(', ')}<br>Status: ${m.status_akun||'menunggu_persetujuan'}</small><button onclick="josAdminSetMitra('${m.id}','aktif')">Setujui</button><button class="reject" onclick="josAdminSetMitra('${m.id}','ditolak')">Tolak</button></div>`).join('')||'<p>Belum ada pendaftaran mitra.</p>';
     }
   }catch(e){box.textContent='Gagal memuat: '+e.message;}
+}
+async function josOpenMitraReport(orderId){
+ const categories=['Biaya tambahan di luar website','Meminta pembayaran langsung','Tidak sesuai kesepakatan','Bersikap kasar atau tidak profesional','Pekerjaan tidak sesuai pesanan','Dugaan penipuan','Pelanggaran lainnya'];
+ const menu=categories.map((v,i)=>(i+1)+'. '+v).join('\\n');
+ const choice=window.prompt('Pilih alasan laporan dengan mengetik nomor:\\n'+menu,'1');
+ if(choice===null)return;
+ const category=categories[Number(choice)-1];
+ if(!category){alert('Pilihan kategori tidak valid.');return;}
+ const details=window.prompt('Ceritakan kejadian yang dialami (minimal 10 karakter).');
+ if(details===null)return;
+ const evidence=window.prompt('Tautan bukti foto/screenshot (opsional). Kosongkan jika belum ada.','')||null;
+ if(!window.confirm('Kirim laporan ini ke Admin JOS?'))return;
+ try{
+  const {data,error}=await josDb.rpc('jos_customer_submit_mitra_report',{p_order_id:orderId,p_category:category,p_details:details,p_evidence_url:evidence,p_mitra_id:null});
+  if(error)throw error;
+  toast('Laporan berhasil dikirim ke Admin JOS. Terima kasih sudah membantu menjaga keamanan layanan.');
+ }catch(e){alert('Laporan belum berhasil dikirim: '+(e.message||'Silakan coba kembali.'));}
+}
+async function josAdminUpdateMitraReport(id,status){
+ const notes=window.prompt('Catatan admin (opsional):','');
+ if(notes===null)return;
+ try{
+  const patch={status,admin_notes:notes||null};
+  if(status==='selesai'||status==='ditolak'){
+   const {data:{user}}=await josAdminDb.auth.getUser();
+   patch.resolved_by=user?.id||null;patch.resolved_at=new Date().toISOString();
+  }
+  const {error}=await josAdminDb.from('jos_mitra_reports').update(patch).eq('id',id);
+  if(error)throw error;
+  await josAdminLoad('reports');
+ }catch(e){alert('Status laporan belum berhasil diperbarui: '+(e.message||'Periksa akses admin.'));}
 }
 async function josAdminSetOrder(id,status){const {error}=await josAdminDb.rpc('jos_admin_set_order_status',{p_order_id:String(id),p_status:status});if(error)alert(error.message);else josAdminLoad('orders');}
 async function josAdminSetMitra(id,status){const {error}=await josAdminDb.from('jos_mitra_profiles').update({status_akun:status}).eq('id',id);if(error)alert(error.message);else josAdminLoad('mitra');}
