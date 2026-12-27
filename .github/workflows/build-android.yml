@@ -410,7 +410,7 @@ jobs:
 
           '''
           if "public String getFcmToken()" not in src:
-              marker="              private class JosAndroidBridge {"
+              marker="private class JosAndroidBridge {"
               if marker not in src: raise SystemExit("JosAndroidBridge marker missing")
               src=src.replace(marker,marker+"\n"+bridge.rstrip(),1)
           helper='''              private void createJosNotificationChannel() {
@@ -440,7 +440,7 @@ jobs:
 
           '''
           if "private void createJosNotificationChannel()" not in src:
-              marker="              private class JosAndroidBridge {"
+              marker="private class JosAndroidBridge {"
               src=src.replace(marker,helper+marker,1)
           old2="                  setIntent(intent);"
           if old2 in src and "handleJosNotificationIntent(intent);" not in src:
