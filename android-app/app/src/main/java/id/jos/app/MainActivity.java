@@ -1,6 +1,11 @@
 package id.jos.app;
 
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.os.Build;
+import android.provider.Settings;
+import android.Manifest;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.webkit.GeolocationPermissions;
@@ -25,10 +30,13 @@ import android.widget.ImageView;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 501;
     private static final int GEOLOCATION_REQUEST = 502;
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 503;
+    private String pendingPushUrl = null;
     private GeolocationPermissions.Callback pendingGeoCallback;
     private String pendingGeoOrigin;
     private static final String HOME = "https://jasaorangsuruhan.my.id/";
@@ -37,6 +45,10 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        createCustomerNotificationChannel();
+        requestCustomerNotificationPermission();
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token ->
+            getSharedPreferences("jos_customer_fcm", MODE_PRIVATE).edit().putString("fcm_token", token).apply());
         getWindow().setStatusBarColor(Color.rgb(7, 59, 53));
         getWindow().setNavigationBarColor(Color.rgb(241, 241, 241));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -60,12 +72,18 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.addJavascriptInterface(new JosAndroidBridge(), "JosAndroid");
+        pendingPushUrl = getIntent() == null ? null : getIntent().getStringExtra("jos_push_url");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 // APK-only splash replacement: read the bundled image natively and
                 // inject it as a data URI so WebView does not depend on file URL access.
                 final String josSplashData = getSplashDataUri();
+                if (pendingPushUrl != null && pendingPushUrl.startsWith("/")) {
+                    final String target = pendingPushUrl;
+                    pendingPushUrl = null;
+                    view.postDelayed(() -> view.evaluateJavascript("window.location.href=" + JSONObject.quote(HOME.substring(0, HOME.length()-1) + target) + ";", null), 700);
+                }
                 view.evaluateJavascript("(function(){"
                     + "var s=document.getElementById('josLaunchSplash');if(!s)return;"
                     + "s.style.setProperty('background','#ffffff','important');"
@@ -172,6 +190,25 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private void createCustomerNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                JosFirebaseMessagingService.CHANNEL_ID, "Notifikasi JOS", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Notifikasi pesanan dan pesan dari JOS");
+            channel.enableVibration(true);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
+    }
+
+    private void requestCustomerNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
+        }
+    }
+
     private String getSplashDataUri() {
         try (InputStream in = getAssets().open("jos_splash_3d.webp");
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -186,6 +223,11 @@ public class MainActivity extends Activity {
 
 
     private class JosAndroidBridge {
+        @JavascriptInterface
+        public String getFcmToken() {
+            return getSharedPreferences("jos_customer_fcm", MODE_PRIVATE).getString("fcm_token", "");
+        }
+
         @JavascriptInterface
         public void openChat() {
             runOnUiThread(() -> {
@@ -218,6 +260,10 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        String pushUrl = intent == null ? null : intent.getStringExtra("jos_push_url");
+        if (pushUrl != null && pushUrl.startsWith("/") && webView != null) {
+            webView.post(() -> webView.evaluateJavascript("window.location.href=" + JSONObject.quote(HOME.substring(0, HOME.length()-1) + pushUrl) + ";", null));
+        }
         Uri callback = intent == null ? null : intent.getData();
         if (callback != null && "josapp".equals(callback.getScheme())
                 && "auth".equals(callback.getHost()) && "/callback".equals(callback.getPath())) {
