@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.Manifest;
-import android.Manifest;
 import android.content.pm.PackageManager;
 import android.webkit.GeolocationPermissions;
 import android.os.Bundle;
