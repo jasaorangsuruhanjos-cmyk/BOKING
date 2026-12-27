@@ -8,20 +8,56 @@
     {
       "client_info": {
         "mobilesdk_app_id": "1:895657566788:android:7df2d604092bb85f289211",
-        "android_client_info": { "package_name": "id.jos.app" }
+        "android_client_info": {
+          "package_name": "id.jos.app"
+        }
       },
-      "oauth_client": [],
-      "api_key": [{ "current_key": "AIzaSyAvYJ4LJYgqqQYHjsCH_8lR2IJ_LwarTNQ" }],
-      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvYJ4LJYgqqQYHjsCH_8lR2IJ_LwarTNQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     },
     {
       "client_info": {
         "mobilesdk_app_id": "1:895657566788:android:7d99bc386b9cba80289211",
-        "android_client_info": { "package_name": "id.jos.mitra" }
+        "android_client_info": {
+          "package_name": "id.jos.mitra"
+        }
       },
-      "oauth_client": [],
-      "api_key": [{ "current_key": "AIzaSyAvYJ4LJYgqqQYHjsCH_8lR2IJ_LwarTNQ" }],
-      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvYJ4LJYgqqQYHjsCH_8lR2IJ_LwarTNQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:895657566788:android:eb390c6a724d17da289211",
+        "android_client_info": {
+          "package_name": "id.jos.pelanggan"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvYJ4LJYgqqQYHjsCH_8lR2IJ_LwarTNQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
   ],
   "configuration_version": "1"
