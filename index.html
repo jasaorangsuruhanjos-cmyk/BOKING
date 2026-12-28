@@ -4192,3 +4192,76 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')josClosePhoto();});
   window.setTimeout(dismissSplash,1800);
 })();
 </script>
+
+
+<!-- JOS MOBILE TOUCH ROUTER: direct touch handling for customer navigation -->
+<style id="jos-mobile-touch-router-style">
+  #josLaunchSplash{pointer-events:none!important}
+  .bottom,.bottom .nav,#categories,.cat,#cards,.service{pointer-events:auto!important}
+  .bottom .nav,.cat,.service{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
+</style>
+<script id="jos-mobile-touch-router">
+(function(){
+  'use strict';
+  var lastTouchTarget=null,lastTouchAt=0;
+  function route(target){
+    if(!target||!target.closest)return false;
+    var nav=target.closest('.bottom .nav[data-nav]');
+    if(nav){
+      var name=nav.getAttribute('data-nav');
+      if(name==='Beranda'||name==='Layanan'){
+        if(typeof window.josBottomNavigate==='function')window.josBottomNavigate(name==='Beranda'?'home':'services');
+      }else if(name==='Pesanan'){
+        if(typeof window.openJosPortal==='function')window.openJosPortal('orders');
+      }else if(name==='Akun'){
+        if(typeof window.openJosPortal==='function')window.openJosPortal('customer');
+      }
+      return true;
+    }
+    var cat=target.closest('#categories .cat');
+    if(cat){
+      var key=cat.getAttribute('data-filter');
+      var map={Pindahan:'Pindahan & Angkut Barang',Cleaning:'Home Cleaning',Toren:'Cuci Toren Air','Request Jasa':'Layanan Request Jasa Sesuai Kebutuhan',Request:'Layanan Request Jasa Sesuai Kebutuhan',Taman:'Taman & Landscaping',Furniture:'Perbaikan Perabot',Supir:'Jasa Supir',TKBM:'Bongkar Muat / TKBM'};
+      if(key==='Lainnya'){if(typeof window.showAll==='function')window.showAll();return true;}
+      var cards=Array.prototype.slice.call(document.querySelectorAll('#cards .service'));
+      var card=cards.find(function(x){return x.getAttribute('data-name')===map[key];});
+      if(card&&typeof window.openSheet==='function'){
+        document.querySelectorAll('.cat').forEach(function(x){x.classList.remove('active');});
+        cat.classList.add('active');
+        window.openSheet(card);
+      }else if(typeof window.showAll==='function'){window.showAll();}
+      return true;
+    }
+    var card=target.closest('#cards .service');
+    if(card){
+      if(card.querySelector('.add:disabled'))return true;
+      if(typeof window.openSheet==='function')window.openSheet(card);
+      return true;
+    }
+    if(target.closest('#openMainMenu')){
+      if(typeof window.openMainMenu==='function')window.openMainMenu();
+      else document.getElementById('mainDrawer')?.classList.add('open');
+      document.getElementById('menuBackdrop')?.classList.add('open');
+      return true;
+    }
+    return false;
+  }
+  document.addEventListener('touchend',function(event){
+    var target=event.target;
+    if(!route(target))return;
+    lastTouchTarget=target&&target.closest?target.closest('.bottom .nav,.cat,#cards .service,#openMainMenu'):target;
+    lastTouchAt=Date.now();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  },{capture:true,passive:false});
+  document.addEventListener('click',function(event){
+    var target=event.target;
+    var actionable=target&&target.closest?target.closest('.bottom .nav,.cat,#cards .service,#openMainMenu'):null;
+    if(actionable&&lastTouchTarget&&actionable===lastTouchTarget&&Date.now()-lastTouchAt<900){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      lastTouchTarget=null;
+    }
+  },{capture:true,passive:false});
+})();
+</script>
