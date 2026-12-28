@@ -3590,15 +3590,38 @@ async function josGpsGeocode(address){
  if(point&&Number.isFinite(point.lat)&&Number.isFinite(point.lng))josCustomerGpsGeoCache.set(key,point);
  return point;
 }
+function josGpsDecodePolyline6(encoded){
+ let index=0,lat=0,lng=0,coords=[];
+ while(index<encoded.length){
+  let result=0,shift=0,byte;
+  do{byte=encoded.charCodeAt(index++)-63;result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&index<encoded.length);
+  lat+=(result&1)?~(result>>1):(result>>1);
+  result=0;shift=0;
+  do{byte=encoded.charCodeAt(index++)-63;result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&index<encoded.length);
+  lng+=(result&1)?~(result>>1):(result>>1);
+  coords.push([lng/1e6,lat/1e6]);
+ }
+ return coords;
+}
 async function josGpsGetDrivingRoute(from,to){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
  try{
-  const url='https://router.project-osrm.org/route/v1/driving/'+from.lng+','+from.lat+';'+to.lng+','+to.lat+'?overview=full&geometries=geojson&steps=false';
-  const response=await fetch(url,{signal:controller.signal});
-  if(!response.ok)throw Error('Layanan rute tidak merespons');
-  const data=await response.json(),route=data.routes?.[0];
-  if(data.code!=='Ok'||!route)throw Error('Rute jalan tidak ditemukan');
-  return route;
+  const request={
+   locations:[{lat:Number(from.lat),lon:Number(from.lng)},{lat:Number(to.lat),lon:Number(to.lng)}],
+   costing:'auto',
+   costing_options:{auto:{use_tolls:0,toll_booth_penalty:43200}},
+   units:'kilometers',
+   shape_format:'polyline6',
+   id:'jos-no-toll-route'
+  };
+  const url='https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(request))+'&format=json';
+  const response=await fetch(url,{signal:controller.signal,headers:{'Accept':'application/json'}});
+  if(!response.ok)throw Error('Layanan rute tanpa tol tidak merespons');
+  const data=await response.json(),leg=data.trip?.legs?.[0],summary=leg?.summary||data.trip?.summary;
+  if(data.error||!leg?.shape||!summary)throw Error(data.error||'Rute tanpa tol tidak ditemukan');
+  const coordinates=josGpsDecodePolyline6(leg.shape);
+  if(coordinates.length<2)throw Error('Jalur tanpa tol tidak valid');
+  return {distance:Number(summary.length)*1000,duration:Number(summary.time),geometry:{coordinates},noTollPreferred:true};
  }finally{clearTimeout(timer);}
 }
 function josGpsFormatDistance(meters){
