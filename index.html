@@ -1280,6 +1280,7 @@ async function josCalculateShoppingRoute(){
 }
 ['shoppingFromAddress','shoppingToAddress'].forEach(id=>document.addEventListener('input',e=>{if(e.target?.id===id){clearTimeout(josShoppingTimer);josShoppingLastCalc=null;josShoppingTimer=setTimeout(josCalculateShoppingRoute,650);}}));
 </script>
+<script id="jos-pickup-delivery-and-order-flow">
 function josPickupDeliveryInputs(){
  return [document.getElementById('pickupAddress'),document.getElementById('deliveryAddress'),...Array.from(document.querySelectorAll('#extraDeliveryAddresses input'))].filter(Boolean);
 }
