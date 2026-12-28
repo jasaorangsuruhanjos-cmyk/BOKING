@@ -938,6 +938,11 @@ body.jos-order-open .bottom{display:none!important}
 <label class="field" for="mitraCount">Jumlah mitra yang dibutuhkan</label><select id="mitraCount" class="mitra-count-select"><option value="1">1 mitra</option><option value="2">2 mitra</option><option value="3">3 mitra</option><option value="4">4 mitra</option><option value="5">5 mitra</option><option value="6">6 mitra</option><option value="7">7 mitra</option><option value="8">8 mitra</option><option value="9">9 mitra</option><option value="10">10 mitra</option></select>
 <label class="field" for="customerName">Nama pemesan</label><input id="customerName" placeholder="Masukkan nama"/>
 <label class="field" for="customerPhone">Nomor WhatsApp</label><input id="customerPhone" inputmode="tel" placeholder="08xxxxxxxxxx"/>
+<div id="shoppingAddressFields" hidden>
+ <div class="jos-address-field"><label class="field" for="shoppingFromAddress">Lokasi belanja / toko</label><input id="shoppingFromAddress" placeholder="Ketik alamat atau nama toko"/><button type="button" class="jos-pick-address" data-address-target="shoppingFromAddress">📍 Pilih titik lokasi belanja</button></div>
+ <div class="jos-address-field"><label class="field" for="shoppingToAddress">Alamat antar / tujuan</label><input id="shoppingToAddress" placeholder="Ketik alamat pengantaran"/><button type="button" class="jos-pick-address" data-address-target="shoppingToAddress">📍 Pilih titik lokasi antar</button></div>
+ <div id="shoppingFareStatus" class="service-detail-box" aria-live="polite">Rp50.000 untuk 10 km pertama, lalu Rp4.000/km.</div>
+</div>
 <div id="movingAddressFields" hidden>
  <div class="jos-address-field"><label class="field" for="movingFromAddress">Alamat awal</label><input id="movingFromAddress" placeholder="Alamat asal pindahan"/><button type="button" class="jos-pick-address" data-address-target="movingFromAddress">📍 Pilih titik di peta</button></div>
  <div class="jos-address-field"><label class="field" for="movingToAddress">Alamat tujuan pindah</label><input id="movingToAddress" placeholder="Alamat tujuan pindahan"/><button type="button" class="jos-pick-address" data-address-target="movingToAddress">📍 Pilih titik di peta</button></div>
@@ -1181,8 +1186,8 @@ function josGetOrderPricing(option, mitraCount){
  const price=Number(match[1].replace(/[^0-9]/g,''));
  if(!Number.isFinite(price)||price<=0)return null;
  const serviceName=selectedService?.dataset?.name||'';
- if(serviceName==='Jasa Antar Jemput'){
-  const route=josPickupDeliveryLastCalc;if(!route)return null;
+ if(serviceName==='Jasa Antar Jemput'||serviceName==='Jasa Belanja'){
+  const route=serviceName==='Jasa Belanja'?josShoppingLastCalc:josPickupDeliveryLastCalc;if(!route)return null;
   const fare=route.fare;
   const subtotal=fare;
   return {subtotal,admin:Math.round(subtotal*.20),total:subtotal,breakdown:rupiah(fare)+' untuk '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee:Math.round(subtotal*.80),grossMitraFee:subtotal};
@@ -1260,6 +1265,16 @@ async function josCalculateMovingTransport(force=false){
   return null;
  }finally{josMovingTransportBusy=false;}
 }
+<script id="jos-shopping-distance-calc">
+let josShoppingLastCalc=null,josShoppingBusy=false,josShoppingTimer=null;
+async function josCalculateShoppingRoute(){
+ const from=document.getElementById('shoppingFromAddress'),to=document.getElementById('shoppingToAddress'),status=document.getElementById('shoppingFareStatus');
+ if(!from?.value.trim()||!to?.value.trim()){josShoppingLastCalc=null;if(status)status.textContent='Isi lokasi belanja dan alamat antar untuk menghitung jarak.';return null;}
+ if(josShoppingBusy)return josShoppingLastCalc;josShoppingBusy=true;
+ try{const a=await josGeocodePickupAddress(from),b=await josGeocodePickupAddress(to);const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=false&steps=false');if(!r.ok)throw Error('Rute tidak tersedia');const d=await r.json();if(d.code!=='Ok'||!d.routes?.length)throw Error('Rute tidak ditemukan');const km=d.routes[0].distance/1000,extra=Math.max(0,Math.ceil(km-10-1e-9)),fare=50000+extra*4000;josShoppingLastCalc={distanceKm:km,fare,routeKey:from.value+'||'+to.value};if(status)status.innerHTML='Jarak: <b>'+km.toFixed(1)+' km</b><br>10 km pertama: Rp50.000<br>Tambahan '+extra+' km × Rp4.000: '+rupiah(extra*4000)+'<br><b>Total jasa belanja: '+rupiah(fare)+'</b>';updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');return josShoppingLastCalc;}catch(e){josShoppingLastCalc=null;if(status)status.textContent=e.message+' Periksa alamat atau pilih titik pada peta.';return null;}finally{josShoppingBusy=false;}
+}
+['shoppingFromAddress','shoppingToAddress'].forEach(id=>document.addEventListener('input',e=>{if(e.target?.id===id){clearTimeout(josShoppingTimer);josShoppingLastCalc=null;josShoppingTimer=setTimeout(josCalculateShoppingRoute,650);}}));
+</script>
 function josScheduleMovingTransportCalculation(){
  clearTimeout(josMovingTransportTimer);josMovingTransportLastCalc=null;
  if(selectedService?.dataset?.name!=='Pindahan & Angkut Barang')return;
@@ -1374,6 +1389,7 @@ function openSheet(card){
  toggle.firstChild.textContent='Pilih paket / detail layanan';
  const isMoving=serviceName==='Pindahan & Angkut Barang';
  const isPickupDelivery=serviceName==='Jasa Antar Jemput';
+ const isShopping=serviceName==='Jasa Belanja';
  const isRequest=serviceName==='Layanan Request Jasa Sesuai Kebutuhan';
  const requestFields=document.getElementById('josRequestServiceFields');
  if(requestFields){requestFields.hidden=!isRequest;document.getElementById('josRequestServiceText').value='';}
@@ -1385,9 +1401,12 @@ function openSheet(card){
  grassMachine.checked=false;
  grassMachine.disabled=false;
  document.getElementById('movingAddressFields').hidden=!isMoving;
+ const shoppingFields=document.getElementById('shoppingAddressFields');if(shoppingFields)shoppingFields.hidden=!isShopping;
+ ['shoppingFromAddress','shoppingToAddress'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';delete el.dataset.lat;delete el.dataset.lon;}});
+ josShoppingLastCalc=null;
  const pickupDeliveryFields=document.getElementById('pickupDeliveryAddressFields');
  if(pickupDeliveryFields)pickupDeliveryFields.hidden=serviceName!=='Jasa Antar Jemput';
- document.getElementById('serviceAddress').parentElement.hidden=isMoving||serviceName==='Jasa Antar Jemput';
+ document.getElementById('serviceAddress').parentElement.hidden=isMoving||serviceName==='Jasa Antar Jemput'||isShopping;
  ['pickupAddress','deliveryAddress'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  const extraStops=document.getElementById('extraDeliveryAddresses');if(extraStops)extraStops.innerHTML='';
  josPickupDeliveryLastCalc=null;josMovingTransportLastCalc=null;
@@ -1534,14 +1553,19 @@ async function sendOrder(){
   const phone=document.getElementById('customerPhone').value.trim();
   const isMoving=selectedService?.dataset?.name==='Pindahan & Angkut Barang';
   const isPickupDelivery=selectedService?.dataset?.name==='Jasa Antar Jemput';
+  const isShopping=selectedService?.dataset?.name==='Jasa Belanja';
   let pickupDeliveryPricing=null;
   if(isPickupDelivery){pickupDeliveryPricing=await josOrderTimeout(josCalculatePickupDelivery(true),30000,'Penghitungan tarif antar jemput');if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
+  if(isShopping){const shoppingPricing=await josOrderTimeout(josCalculateShoppingRoute(),30000,'Penghitungan tarif jasa belanja');if(!shoppingPricing){toast('Lengkapi lokasi belanja dan alamat antar, lalu tunggu tarif berhasil dihitung.');resetButton();return;}}
   const pickupDeliveryStops=isPickupDelivery?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
+  const shoppingFrom=document.getElementById('shoppingFromAddress')?.value.trim()||'';
+  const shoppingTo=document.getElementById('shoppingToAddress')?.value.trim()||'';
   const movingFrom=document.getElementById('movingFromAddress')?.value.trim()||'';
   const movingTo=document.getElementById('movingToAddress')?.value.trim()||'';
   const address=isMoving
    ?'Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo
    :isPickupDelivery?pickupDeliveryStops.map((value,index)=>'Alamat '+(index+1)+': '+value).join(' → ')
+   :isShopping?'Lokasi belanja: '+shoppingFrom+' | Alamat antar: '+shoppingTo
    :document.getElementById('serviceAddress').value.trim();
   const jobDate=document.getElementById('jobDate').value;
   const jobTime=document.getElementById('jobTime').value;
@@ -1555,7 +1579,7 @@ async function sendOrder(){
   const requiredFields=[
    [document.getElementById('customerName'),'Nama pemesan wajib diisi.'],
    [document.getElementById('customerPhone'),'Nomor WhatsApp wajib diisi.'],
-   ...(isMoving?[[document.getElementById('movingFromAddress'),'Alamat awal pindahan wajib diisi.'],[document.getElementById('movingToAddress'),'Alamat tujuan pindahan wajib diisi.']]:isPickupDelivery?[[document.getElementById('pickupAddress'),'Alamat ambil wajib diisi.'],[document.getElementById('deliveryAddress'),'Alamat antar wajib diisi.'],...[...document.querySelectorAll('#extraDeliveryAddresses input')].map((el,index)=>[el,'Alamat tambahan ke-'+(index+3)+' wajib diisi atau hapus kolomnya.'])]:[[document.getElementById('serviceAddress'),'Alamat layanan wajib diisi.']]),
+   ...(isMoving?[[document.getElementById('movingFromAddress'),'Alamat awal pindahan wajib diisi.'],[document.getElementById('movingToAddress'),'Alamat tujuan pindahan wajib diisi.']]:isShopping?[[document.getElementById('shoppingFromAddress'),'Lokasi belanja wajib diisi.'],[document.getElementById('shoppingToAddress'),'Alamat antar wajib diisi.']]:isPickupDelivery?[[document.getElementById('pickupAddress'),'Alamat ambil wajib diisi.'],[document.getElementById('deliveryAddress'),'Alamat antar wajib diisi.'],...[...document.querySelectorAll('#extraDeliveryAddresses input')].map((el,index)=>[el,'Alamat tambahan ke-'+(index+3)+' wajib diisi atau hapus kolomnya.'])]:[[document.getElementById('serviceAddress'),'Alamat layanan wajib diisi.']]),
    [document.getElementById('jobDate'),'Tanggal pekerjaan wajib dipilih.'],
    [document.getElementById('jobTime'),'Jam pekerjaan wajib dipilih.']
   ];
