@@ -3681,6 +3681,7 @@ function josGpsUpdateCustomerMap(orderId,rows){
  });
  if(valid.length){
   const latest=valid.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at))[0];
+  state.latestLoc=latest;
   const point=[Number(latest.latitude),Number(latest.longitude)];
   if(!state.hasCentered){state.map.setView(point,14);state.hasCentered=true;}
   const updated=new Date(latest.updated_at||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -3729,6 +3730,14 @@ async function josCustomerStartLiveGps(orderId,address){
    if(!current)return;
    josDb.from('jos_order_live_locations').select('order_id,mitra_id,latitude,longitude,accuracy,heading,speed,updated_at').eq('order_id',id).order('updated_at',{ascending:false})
     .then(({data:latest,error:readError})=>{if(!readError)josGpsUpdateCustomerMap(id,latest||[]);});
+  })
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:'id=eq.'+id},payload=>{
+   if(!payload.new)return;
+   state.orderStatus=String(payload.new.status||'');
+   if(state.latestLoc&&!state.routePending){
+    state.routePending=true;
+    josGpsRefreshRoute(state,state.latestLoc).finally(()=>{state.routePending=false;});
+   }
   }).subscribe();
  josCustomerGpsChannels.set(id,channel);
 }
