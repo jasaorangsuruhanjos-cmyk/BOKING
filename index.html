@@ -3559,18 +3559,18 @@ const josCustomerGpsChannels=new Map();
 const josCustomerGpsGeoCache=new Map();
 function josGpsSafeText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function josGpsSplitAddresses(raw){
- const value=String(raw||'').replace(/\\n/g,' ').trim();
+ const value=String(raw||'').replace(/\n/g,' ').trim();
  let pickup='',destination='';
- const labeled=value.match(/Alamat\\s*1\\s*:\\s*(.+?)\\s*(?:→|->|\\|)\\s*Alamat\\s*2\\s*:\\s*(.+?)(?=\\s*(?:\\||$))/i);
- const moving=value.match(/Alamat awal\\s*:\\s*(.+?)\\s*(?:\\||$).*?Alamat tujuan pindah\\s*:\\s*(.+?)(?=\\s*(?:\\||$))/i);
+ const labeled=value.match(/Alamat\s*1\s*:\s*(.+?)\s*(?:→|->|\|)\s*Alamat\s*2\s*:\s*(.+?)(?=\s*(?:\||$))/i);
+ const moving=value.match(/Alamat awal\s*:\s*(.+?)\s*(?:\||$).*?Alamat tujuan pindah\s*:\s*(.+?)(?=\s*(?:\||$))/i);
  if(labeled){pickup=labeled[1].trim();destination=labeled[2].trim();}
  else if(moving){pickup=moving[1].trim();destination=moving[2].trim();}
  else{
-  const parts=value.split(/\\s*(?:→|->)\\s*/).map(x=>x.trim()).filter(Boolean);
+  const parts=value.split(/\s*(?:→|->)\s*/).map(x=>x.trim()).filter(Boolean);
   pickup=parts[0]||value;
   destination=parts[1]||'';
  }
- return {pickup:pickup.replace(/^Alamat (?:awal|1):\\s*/i,''),destination:destination.replace(/^Alamat (?:tujuan pindah|2):\\s*/i,'')};
+ return {pickup:pickup.replace(/^Alamat (?:awal|1):\s*/i,''),destination:destination.replace(/^Alamat (?:tujuan pindah|2):\s*/i,'')};
 }
 async function josGpsGeocode(address){
  const key=String(address||'').trim();
@@ -3720,7 +3720,7 @@ josLoadCustomerOrders=async function(){
   const orderId=panel.getAttribute('data-jos-live-gps');
   const card=panel.closest('.order-track-card');
   const address=card?.querySelector('small')?.textContent||'';
-  const addressMatch=address.match(/Alamat:\\s*([^\\n]+?)(?:Detail:|Total tagihan:|$)/);
+  const addressMatch=address.match(/Alamat:\s*([^\n]+?)(?:Detail:|Total tagihan:|$)/);
   josCustomerStartLiveGps(orderId,addressMatch?.[1]?.trim()||'');
  });
 };
