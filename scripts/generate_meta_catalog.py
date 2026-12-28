@@ -97,6 +97,7 @@ def extract_services(source: str) -> list[dict[str, str]]:
             continue
 
         service_options = options_by_service.get(name, [])
+        dynamic_customer_price = False
         if name == "Pindahan & Angkut Barang":
             base_prices = [moving_starting_price(today), 150_000, 200_000, 200_000, 250_000]
             option_text = [
@@ -104,6 +105,16 @@ def extract_services(source: str) -> list[dict[str, str]]:
                 "Pindah rumah kecil — Rp150.000; sedang/besar mulai Rp200.000",
                 "Pindahan kantor kecil/sedang mulai Rp200.000; besar Rp250.000",
             ]
+        elif name == "Jasa Belanja":
+            # Dynamic customer total: Rp50k service fee + delivery fare.
+            # Delivery is Rp50k for the first 10 km, then Rp4k per started km.
+            # The feed uses the real minimum payable total, not a fictitious fixed tariff.
+            base_prices = [100_000]
+            option_text = [
+                "Jasa belanja Rp50.000 + ongkos antar Rp50.000 untuk 10 km pertama; "
+                "selanjutnya Rp4.000 per km tambahan. Total dihitung dari rute toko ke tujuan."
+            ]
+            dynamic_customer_price = True
         else:
             option_text = service_options[:]
             base_prices = [p for p in (first_rupiah(x) for x in service_options) if p is not None]
@@ -117,7 +128,7 @@ def extract_services(source: str) -> list[dict[str, str]]:
             raise RuntimeError(f"Tarif awal tidak ditemukan untuk layanan: {name}")
 
         base = min(base_prices)
-        customer_price = int(round(base * (1 + ADMIN_RATE)))
+        customer_price = base if dynamic_customer_price else int(round(base * (1 + ADMIN_RATE)))
         unavailable = bool(re.search(r"belum dapat dipesan|sedang dalam proses pencarian mitra", description + " " + detail, re.I))
         availability = "out of stock" if unavailable else "in stock"
 
