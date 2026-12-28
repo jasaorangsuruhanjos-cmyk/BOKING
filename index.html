@@ -2051,10 +2051,10 @@ function josStartCustomerResendCountdown(){
 
 async function josEnsureCustomerTerms(user){
   const meta=user?.user_metadata||{};
-  if(meta.jos_customer_terms_accepted_at && meta.jos_customer_terms_version==='2026-12-28-pt-jos-karya-nusantara-v2')return user;
+  if(meta.jos_customer_terms_accepted_at && meta.jos_customer_terms_version==='2026-12-28-pt-jos-karya-nusantara-v3')return user;
   const agreed=window.confirm('Sebelum menggunakan akun JOS, baca Ketentuan Layanan Pelanggan di halaman berikut:\nhttps://jasaorangsuruhan.my.id/ketentuan-layanan.html\n\nApakah Anda menyetujui Ketentuan Layanan Pelanggan yang diselenggarakan oleh PT JOS KARYA NUSANTARA dengan nama/brand JOS?');
   if(!agreed){await josDb.auth.signOut();throw Error('Persetujuan Ketentuan Layanan diperlukan sebelum menggunakan akun pelanggan JOS.');}
-  const {data,error}=await josDb.auth.updateUser({data:{jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-28-pt-jos-karya-nusantara-v2',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS'}});
+  const {data,error}=await josDb.auth.updateUser({data:{jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-28-pt-jos-karya-nusantara-v3',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS'}});
   if(error)throw error;
   return data.user||user;
 }
@@ -2071,7 +2071,7 @@ async function josCustomerSubmit(e){
       if(!fullName)throw Error('Nama lengkap wajib diisi.');
       if(!phone)throw Error('Nomor WhatsApp wajib diisi.');
       const {data,error}=await josDb.auth.signUp({email,password,options:{
-        data:{full_name:fullName,phone,account_type:'customer',app_brand:'JOS',source_app:'JOS',jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-28-pt-jos-karya-nusantara-v2',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS'},
+        data:{full_name:fullName,phone,account_type:'customer',app_brand:'JOS',source_app:'JOS',jos_customer_terms_accepted_at:new Date().toISOString(),jos_customer_terms_version:'2026-12-28-pt-jos-karya-nusantara-v3',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS'},
         emailRedirectTo:'https://jasaorangsuruhan.my.id/#akun'
       }});
       if(error){
@@ -2440,7 +2440,7 @@ async function josMitraSubmit(e){
       if(!josEl('josMitraTermsCheck')?.checked)throw Error('Setujui Perjanjian Mitra PT JOS KARYA NUSANTARA sebelum membuat akun.');
       if(!josVal('josMitraRegName'))throw Error('Nama lengkap wajib diisi.');
       const {data,error}=await josMitraDb.auth.signUp({email,password,options:{
-        data:{full_name:josVal('josMitraRegName'),account_type:'mitra',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS',jos_mitra_agreement_accepted_at:new Date().toISOString(),jos_mitra_agreement_version:'2026-12-28-pt-jos-karya-nusantara-v2'},
+        data:{full_name:josVal('josMitraRegName'),account_type:'mitra',legal_entity:'PT JOS KARYA NUSANTARA',brand_name:'JOS',jos_mitra_agreement_accepted_at:new Date().toISOString(),jos_mitra_agreement_version:'2026-12-28-pt-jos-karya-nusantara-v3'},
         emailRedirectTo:'https://jasaorangsuruhan.my.id/#mitra'
       }});
       if(error){
@@ -2462,7 +2462,7 @@ async function josMitraSubmit(e){
       const {data,error}=await josMitraDb.auth.signInWithPassword({email,password});
       if(error)throw error;
       const meta=data.user.user_metadata||{};
-      const mitraAgreementVersion='2026-12-28-pt-jos-karya-nusantara-v2';
+      const mitraAgreementVersion='2026-12-28-pt-jos-karya-nusantara-v3';
       if(meta.jos_mitra_agreement_version!==mitraAgreementVersion){
         const accepted=window.confirm('Perjanjian Mitra telah diperbarui. Penyelenggara kerja sama adalah PT JOS KARYA NUSANTARA dengan nama/brand JOS. Baca ketentuan terbaru: https://mitra.jasaorangsuruhan.my.id/ketentuan-mitra.html\n\nApakah Anda menyetujui Perjanjian Mitra PT JOS KARYA NUSANTARA?');
         if(!accepted){await josMitraDb.auth.signOut();throw Error('Persetujuan Perjanjian Mitra PT JOS KARYA NUSANTARA diperlukan untuk melanjutkan.');}
