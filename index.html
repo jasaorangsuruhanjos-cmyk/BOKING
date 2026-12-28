@@ -1282,9 +1282,9 @@ function updateOrderEstimate(option){
  if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;}
  const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
  estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+extra+'</small>';
- if(selectedService?.dataset?.name==='Jasa Antar Jemput'&&josPickupDeliveryLastCalc){
+ if(['Jasa Antar Jemput','Jasa Belanja'].includes(selectedService?.dataset?.name)&&josPickupDeliveryLastCalc){
   const route=josPickupDeliveryLastCalc,qty=pricing.unitQty||1,box=document.getElementById('pickupDeliveryFareStatus');
-  if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif rute: <b>'+rupiah(route.fare)+'</b><br><span style="color:#0878c9">Estimasi total pelanggan: '+rupiah(pricing.total)+'</span>';
+  if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif rute: <b>'+rupiah(pricing.total)+'</b><br><span style="color:#0878c9">'+(selectedService?.dataset?.name==='Jasa Belanja'?'Rp50.000 untuk 10 km pertama, lalu Rp4.000/km':'Estimasi total pelanggan')+'</span>';
   const summary=document.getElementById('selectedChoiceSummary');
   if(summary)summary.textContent='Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
  }
@@ -1310,7 +1310,7 @@ const JOS_SERVICE_OPTIONS={
 'Perbaikan Perabot':['Perbaikan ringan — Rp150.000 per mitra','Perbaikan sedang — Rp180.000 per mitra','Perbaikan berat — Rp225.000 per mitra'],
 'Jasa Packing':['Packing sedikit — Rp150.000 per mitra','Packing sedang — Rp190.000 per mitra','Packing banyak — Rp250.000 per mitra'],
 'Jasa Antar Jemput':[],
-'Jasa Belanja':['Jasa belanja — Rp50.000','Antar barang ke kurir — tambahan Rp30.000','Antar barang ke rumah — Rp50.000 untuk 10 km pertama, lalu Rp4.000/km'],
+'Jasa Belanja':['Jasa belanja — Rp50.000'],
 'Jasa Antri':['Antrean singkat — Rp100.000 per mitra','Antrean sedang — Rp150.000 per mitra','Antrean lama — Rp200.000 per mitra'],
 'Jasa Menguburkan Hewan Peliharaan':['Kucing / hamster / kelinci kecil — Rp100.000 per mitra','Kucing / kelinci / anjing sedang — Rp150.000 per mitra','Anjing / musang besar — Rp225.000 per mitra'],
 'Jasa Kubur Plasenta / Ari Ari':['Jasa kubur plasenta / Ari Ari — Rp150.000 per mitra'],
@@ -1376,7 +1376,7 @@ function josConfigureMitraSelector(serviceName, option=''){
  const select=document.getElementById('mitraCount');
  if(!label||!select)return;
  let visible=true,labelText='Jumlah mitra yang dibutuhkan',unit='mitra',max=10;
- if(serviceName==='Jasa Kubur Plasenta / Ari Ari')visible=false;
+ if(serviceName==='Jasa Kubur Plasenta / Ari Ari'||serviceName==='Jasa Belanja')visible=false;
  if(serviceName==='Jasa Supir'){if(/keluar kota/i.test(option||'')){labelText='Jumlah hari';unit='hari';max=7;}else visible=false;}
  if(serviceName==='Jasa Cuci AC'){labelText='Jumlah unit yang mau dicuci';unit='unit';}
  if(serviceName==='Instalasi Listrik'){if(/Pemasangan instalasi baru/i.test(option||'')){labelText='Jumlah titik instalasi';unit='titik';}else visible=false;}
