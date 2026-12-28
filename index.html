@@ -933,7 +933,7 @@ body.jos-order-open .bottom{display:none!important}
  <div class="jos-address-field"><label class="field" for="deliveryAddress">Alamat 2 — Alamat Antar (B)</label><input id="deliveryAddress" placeholder="Masukkan alamat tujuan"/><button type="button" class="jos-pick-address" data-address-target="deliveryAddress">📍 Pilih titik antar di peta</button></div>
  <div id="extraDeliveryAddresses"></div>
  <button type="button" id="addDeliveryAddress" class="secondary" style="width:100%;margin:8px 0">＋ Tambah Alamat ke-3 (opsional)</button>
- <small style="display:block;color:#657d90;margin:0 0 10px">Contoh pulang-pergi: Alamat 1 (A) → Alamat 2 (B) → Alamat 3 (A).</small><div id="pickupDeliveryFareStatus" style="margin:10px 0;padding:12px;border-radius:12px;background:#fff;border:1px solid #d5e4ef;color:#174365;font-size:13px;font-weight:700">Tarif otomatis: Rp50.000 untuk 5 km pertama, lalu Rp3.000/km di atas 5 km. Isi alamat jemput dan antar.</div>
+ <small style="display:block;color:#657d90;margin:0 0 10px">Contoh pulang-pergi: Alamat 1 (A) → Alamat 2 (B) → Alamat 3 (A).</small><div id="pickupDeliveryFareStatus" style="margin:10px 0;padding:12px;border-radius:12px;background:#fff;border:1px solid #d5e4ef;color:#174365;font-size:13px;font-weight:700">Tarif otomatis: Rp50.000 untuk 5 km pertama, lalu Rp4.000/km di atas 5 km. Isi alamat jemput dan antar.</div>
 </div>
 <label class="field" for="mitraCount">Jumlah mitra yang dibutuhkan</label><select id="mitraCount" class="mitra-count-select"><option value="1">1 mitra</option><option value="2">2 mitra</option><option value="3">3 mitra</option><option value="4">4 mitra</option><option value="5">5 mitra</option><option value="6">6 mitra</option><option value="7">7 mitra</option><option value="8">8 mitra</option><option value="9">9 mitra</option><option value="10">10 mitra</option></select>
 <label class="field" for="customerName">Nama pemesan</label><input id="customerName" placeholder="Masukkan nama"/>
@@ -1191,6 +1191,11 @@ function josGetOrderPricing(option, mitraCount){
   const fare=route.fare;
   const subtotal=fare;
   return {subtotal,admin:Math.round(subtotal*.20),total:subtotal,breakdown:rupiah(fare)+' untuk '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee:Math.round(subtotal*.80),grossMitraFee:subtotal};
+ }
+ if(serviceName==='Jasa Belanja'){
+  const route=josShoppingLastCalc;if(!route)return null;
+  const fare=route.fare,subtotal=fare;
+  return {subtotal,admin:Math.round(subtotal*.20),total:subtotal,breakdown:rupiah(fare)+' untuk '+route.distanceKm.toFixed(1)+' km (10 km pertama Rp50.000, berikutnya Rp4.000/km)',notes:[],unitQty:1,mitraFee:Math.round(subtotal*.80),grossMitraFee:subtotal};
  }
  const qty=Math.max(1,Math.min(10,Number(mitraCount)||1));
  const perMitra=/per\s+mitra/i.test(option)||document.querySelector('label[for="mitraCount"]')?.textContent.trim()==='Jumlah mitra yang dibutuhkan',perAcUnit=serviceName==='Jasa Cuci AC';
@@ -1479,7 +1484,7 @@ function openSheet(card){
  toggle.hidden=false;
  toggle.parentElement.hidden=isPickupDelivery;
  document.getElementById('selectedChoiceSummary').hidden=isPickupDelivery;
- if(isPickupDelivery){document.getElementById('serviceDetail').value='';document.getElementById('priceEstimate').textContent='Tarif otomatis dihitung setelah alamat jemput dan antar diisi.';const fareBox=document.getElementById('pickupDeliveryFareStatus');if(fareBox)fareBox.textContent='Tarif otomatis: Rp50.000 untuk 5 km pertama, lalu Rp3.000/km di atas 5 km. Isi alamat jemput dan antar.';}
+ if(isPickupDelivery){document.getElementById('serviceDetail').value='';document.getElementById('priceEstimate').textContent='Tarif otomatis dihitung setelah alamat jemput dan antar diisi.';const fareBox=document.getElementById('pickupDeliveryFareStatus');if(fareBox)fareBox.textContent='Tarif otomatis: Rp50.000 untuk 5 km pertama, lalu Rp4.000/km di atas 5 km. Isi alamat jemput dan antar.';}
  document.body.classList.add('jos-order-open');
  document.getElementById('overlay').classList.add('show');
 }
