@@ -3719,8 +3719,8 @@ josLoadCustomerOrders=async function(){
  document.querySelectorAll('[data-jos-live-gps]').forEach(panel=>{
   const orderId=panel.getAttribute('data-jos-live-gps');
   const card=panel.closest('.order-track-card');
-  const address=card?.querySelector('small')?.textContent||'';
-  const addressMatch=address.match(/Alamat:\s*([^\n]+?)(?:Detail:|Total tagihan:|$)/);
+  const address=Array.from(card?.querySelectorAll('small')||[]).map(el=>el.textContent||'').find(text=>/Alamat:\s*/i.test(text))||'';
+  const addressMatch=address.match(/Alamat:\s*([\s\S]+?)(?:Detail:|Total tagihan:|Status pembayaran:|$)/i);
   josCustomerStartLiveGps(orderId,addressMatch?.[1]?.trim()||'');
  });
 };
