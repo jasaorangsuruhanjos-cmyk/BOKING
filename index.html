@@ -621,9 +621,19 @@ body.jos-order-open .bottom{display:none!important}
 .jos-invoice-state{padding:7px 10px;border-radius:9px;background:#dc2626;color:#fff;font-size:10px;font-weight:950}
 .jos-invoice-card.is-paid .jos-invoice-state{background:#16834e;color:#fff}
 .jos-invoice-number{display:inline-block;margin:9px 0 12px;padding:7px 10px;border-radius:9px;background:#dff2ff;color:#12365f;font-size:11px;font-weight:800}
-.jos-invoice-meta{display:grid;grid-template-columns:minmax(95px,.9fr) 12px minmax(0,1.4fr);align-items:center;gap:7px;padding:10px 8px;border-bottom:1px solid #a9d3ed;font-size:11px;background:#f7fbff}
-.jos-invoice-meta span{color:#153b67;font-weight:800}
-.jos-invoice-meta b{text-align:left;overflow-wrap:anywhere;color:#122b51}
+/* Invoice pelanggan: dua kolom sesuai dua elemen (label dan nilai). */
+.jos-invoice-meta{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);align-items:start;gap:10px;padding:11px 12px;border-bottom:1px solid #e3edf5;font-size:12px;line-height:1.45;background:#f8fbfe;border-radius:9px;margin-top:6px}
+.jos-invoice-meta span{min-width:0;color:#61758a;font-weight:750}
+.jos-invoice-meta b{text-align:right;min-width:0;overflow-wrap:break-word;word-break:normal;color:#173b60;font-weight:800}
+.jos-invoice-card{padding:15px 13px 16px;border:1px solid #d5e5f1;border-radius:16px;box-shadow:0 6px 20px rgba(20,65,110,.08)}
+.jos-invoice-card:before,.jos-invoice-card:after{height:4px;left:0;right:0}
+.jos-invoice-brand{padding:4px 0 10px;margin:2px 0 12px;border-bottom:1px solid #d8e8f4}
+.jos-invoice-brand img{width:min(165px,58%);height:88px}
+.jos-invoice-head{font-size:14px;gap:10px}
+.jos-invoice-number{display:block;width:100%;margin:10px 0;padding:10px 12px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.jos-invoice-total{margin-top:12px;padding:13px 12px;border-radius:11px}
+.jos-invoice-note{align-items:flex-start;background:#f1f7fc;color:#47647d}
+@media(max-width:380px){.jos-invoice-brand img{height:78px;width:min(145px,55%)}.jos-invoice-total{font-size:11px}.jos-invoice-total b{font-size:14px;padding:7px}.jos-invoice-meta{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);font-size:11px;gap:8px}}
 .jos-invoice-total{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:12px;padding:13px 11px;border-radius:12px;background:linear-gradient(115deg,#087fd5,#06489b);color:#fff;font-size:13px;font-weight:950}
 .jos-invoice-total b{font-size:17px;color:#122b51;background:#f3f9ff;padding:8px 10px;border-radius:8px;white-space:nowrap}
 .jos-invoice-card.is-paid .jos-invoice-total{background:linear-gradient(115deg,#15965d,#08633e)}
