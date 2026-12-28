@@ -4146,3 +4146,40 @@ async function josConfirmOrderCompletion(orderId,button){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')josClosePhoto();});
 </script>
+
+<style id="jos-invoice-meta-final-fix-v2">
+/* Override final untuk mencegah nilai invoice masuk ke kolom selebar beberapa piksel. */
+#josCustomerOrdersList .jos-invoice-card .jos-invoice-meta{
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:11px 12px!important;
+}
+#josCustomerOrdersList .jos-invoice-card .jos-invoice-meta > span{
+  display:block!important;
+  flex:0 1 42%!important;
+  width:auto!important;
+  min-width:0!important;
+  white-space:normal!important;
+  text-align:left!important;
+}
+#josCustomerOrdersList .jos-invoice-card .jos-invoice-meta > b{
+  display:block!important;
+  flex:1 1 58%!important;
+  width:auto!important;
+  min-width:0!important;
+  white-space:normal!important;
+  text-align:right!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+@media(max-width:380px){
+  #josCustomerOrdersList .jos-invoice-card .jos-invoice-meta{gap:8px!important;padding:10px 9px!important}
+  #josCustomerOrdersList .jos-invoice-card .jos-invoice-meta > span{flex-basis:40%!important}
+  #josCustomerOrdersList .jos-invoice-card .jos-invoice-meta > b{flex-basis:60%!important}
+}
+</style>
