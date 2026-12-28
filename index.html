@@ -858,7 +858,7 @@ body.jos-order-open .bottom{display:none!important}
 <article class="service" data-category="Perbaikan Perabot" data-desc="Perbaikan meja, kursi, lemari, dan perabot rumah lainnya." data-detail="Pilih jenis perabot dan kerusakan; pilih tarif pekerjaan ringan, sedang, atau berat." data-emoji="🛠️" data-name="Perbaikan Perabot"><div class="service-art">🛠️</div><div class="service-info"><h3>Perbaikan Perabot</h3><p>Perbaikan meja, kursi, lemari, dan perabot rumah lainnya.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Perbaikan Perabot" class="add">+</button></div></div></article>
 <article class="service" data-category="Jasa Packing" data-desc="Packing barang pindahan dan kebutuhan lainnya." data-detail="Sedikit/sedang/banyak; kebutuhan packing tambahan dihitung per mitra. Material packing tambahan dapat dibeli terpisah." data-emoji="📦" data-name="Jasa Packing"><div class="service-art">📦</div><div class="service-info"><h3>Jasa Packing</h3><p>Packing barang pindahan dan kebutuhan lainnya.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Jasa Packing" class="add">+</button></div></div></article>
 <article class="service" data-category="Jasa Antar Jemput" data-desc="Antar-jemput orang, barang, atau dokumen." data-detail="Isi titik jemput, tujuan, waktu, dan jenis barang/orang. Tarif otomatis Rp50.000 untuk 5 km pertama, lalu Rp3.000/km di atas 5 km." data-emoji="🛵" data-name="Jasa Antar Jemput"><div class="service-art" aria-label="Motor skuter">🛵</div><div class="service-info"><h3>Jasa Antar Jemput</h3><p>Antar-jemput orang, barang, atau dokumen.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Jasa Antar Jemput" class="add">+</button></div></div></article>
-<article class="service" data-category="Jasa Belanja" data-desc="Bantuan belanja kebutuhan harian atau kebutuhan lainnya." data-detail="Isi daftar belanja, toko/lokasi, dan alamat pengantaran. Pilih tarif jasa pengantaran sesuai jarak; biaya belanja mengikuti barang yang dibeli." data-emoji="🛒" data-name="Jasa Belanja"><div class="service-art">🛒</div><div class="service-info"><h3>Jasa Belanja</h3><p>Bantuan belanja kebutuhan harian atau kebutuhan lainnya.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Jasa Belanja" class="add">+</button></div></div></article>
+<article class="service" data-category="Jasa Belanja" data-desc="Bantuan belanja kebutuhan harian atau kebutuhan lainnya." data-detail="Tarif jasa belanja otomatis Rp50.000. Setelah alamat toko dan alamat tujuan diisi, ongkos antar dihitung berdasarkan jarak: Rp50.000 untuk 10 km pertama, lalu Rp4.000/km." data-emoji="🛒" data-name="Jasa Belanja"><div class="service-art">🛒</div><div class="service-info"><h3>Jasa Belanja</h3><p>Bantuan belanja kebutuhan harian atau kebutuhan lainnya.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Jasa Belanja" class="add">+</button></div></div></article>
 <article class="service" data-category="Jasa Antri" data-desc="Bantuan antre di bank, kantor, rumah sakit, dan tempat layanan lainnya." data-detail="Isi lokasi, jenis antrean, estimasi durasi, dan dokumen yang diperlukan. Pilih tarif antrean sesuai durasi." data-emoji="🧍" data-name="Jasa Antri"><div class="service-art">🧍</div><div class="service-info"><h3>Jasa Antri</h3><p>Bantuan antre di bank, kantor, rumah sakit, dan tempat layanan lainnya.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Jasa Antri" class="add">+</button></div></div></article>
 <article class="service" data-category="Jasa Menguburkan Hewan Peliharaan" data-desc="Bantuan penguburan hewan peliharaan secara layak." data-detail="Isi jenis/ukuran hewan dan lokasi. Pilih tarif tetap sesuai pilihan layanan." data-emoji="🐾" data-name="Jasa Menguburkan Hewan Peliharaan"><div class="service-art">🐾</div><div class="service-info"><h3>Jasa Menguburkan Hewan Peliharaan</h3><p>Bantuan penguburan hewan peliharaan secara layak.</p><div class="service-bottom"><span class="price">Lihat detail</span><button aria-label="Lihat detail Jasa Menguburkan Hewan Peliharaan" class="add">+</button></div></div></article>
 <article class="service" data-category="Jasa Kubur Plasenta / Ari Ari" data-desc="Bantuan penguburan plasenta / Ari Ari pasca persalinan." data-detail="Jasa kubur plasenta / Ari Ari — Rp100.000." data-emoji="🌼" data-name="Jasa Kubur Plasenta / Ari Ari"><div class="service-art">🌼</div><div class="service-info"><h3>Jasa Kubur Plasenta / Ari Ari</h3><p>Bantuan penguburan plasenta / Ari Ari pasca persalinan.</p><div class="service-bottom"><span class="price">Rp100.000</span><button aria-label="Lihat detail Jasa Kubur Plasenta / Ari Ari" class="add">+</button></div></div></article>
@@ -1188,8 +1188,12 @@ function josGetOrderPricing(option, mitraCount){
   return {subtotal,admin:Math.round(subtotal*.20),total:subtotal,breakdown:rupiah(fare)+' untuk '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee:Math.round(subtotal*.80),grossMitraFee:subtotal};
  }
  const qty=Math.max(1,Math.min(10,Number(mitraCount)||1));
- if(serviceName==='Jasa Belanja'&&/Antar barang ke kurir/i.test(option))return {subtotal:30000,admin:6000,total:30000,breakdown:'Tambahan antar barang ke kurir Rp30.000',notes:[],unitQty:1,mitraFee:24000,grossMitraFee:30000};
- if(serviceName==='Jasa Belanja'&&/Jasa belanja/i.test(option))return {subtotal:50000,admin:10000,total:50000,breakdown:'Jasa belanja Rp50.000',notes:[],unitQty:1,mitraFee:40000,grossMitraFee:50000};
+ if(serviceName==='Jasa Belanja'){
+  const distanceKm=Number(josPickupDeliveryLastCalc?.distanceKm);
+  const hasDistance=Number.isFinite(distanceKm)&&distanceKm>0;
+  const fare=hasDistance?Math.round(50000+Math.max(0,distanceKm-10)*4000):50000;
+  return {subtotal:fare,admin:Math.round(fare*.20),total:fare,breakdown:hasDistance?rupiah(fare)+' untuk '+distanceKm.toFixed(1)+' km':'Jasa belanja Rp50.000 (tarif dasar)',notes:[],unitQty:1,mitraFee:Math.round(fare*.80),grossMitraFee:fare};
+ }
  const perMitra=/per\s+mitra/i.test(option)||document.querySelector('label[for="mitraCount"]')?.textContent.trim()==='Jumlah mitra yang dibutuhkan',perAcUnit=serviceName==='Jasa Cuci AC';
  const driverDays=serviceName==='Jasa Supir'&&/keluar kota/i.test(option);
  const installPoints=false;
@@ -1286,7 +1290,7 @@ function updateOrderEstimate(option){
   const route=josPickupDeliveryLastCalc,qty=pricing.unitQty||1,box=document.getElementById('pickupDeliveryFareStatus');
   if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif rute: <b>'+rupiah(pricing.total)+'</b><br><span style="color:#0878c9">'+(selectedService?.dataset?.name==='Jasa Belanja'?'Rp50.000 untuk 10 km pertama, lalu Rp4.000/km':'Estimasi total pelanggan')+'</span>';
   const summary=document.getElementById('selectedChoiceSummary');
-  if(summary)summary.textContent='Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
+  if(summary)summary.textContent=selectedService?.dataset?.name==='Jasa Belanja'?'Jasa belanja + ongkos antar berdasarkan jarak: '+rupiah(pricing.total):'Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
  }
 }
 document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyMovingMitraRule(detail);josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
@@ -1394,7 +1398,7 @@ function openSheet(card){
  document.getElementById('sheetDesc').textContent=card.dataset.desc;
  const choices=document.getElementById('serviceChoices'),toggle=document.getElementById('choiceToggle');
  choices.innerHTML='';choices.hidden=true;toggle.setAttribute('aria-expanded','false');
- toggle.firstChild.textContent='Pilih paket / detail layanan';
+ toggle.firstChild.textContent=serviceName==='Jasa Belanja'?'Jasa Belanja — Rp50.000':'Pilih paket / detail layanan';
  const isMoving=serviceName==='Pindahan & Angkut Barang';
  const isPickupDelivery=serviceName==='Jasa Antar Jemput';
  const isRequest=serviceName==='Layanan Request Jasa Sesuai Kebutuhan';
@@ -1424,6 +1428,11 @@ function openSheet(card){
  document.getElementById('movingVehicle').value='';
  document.getElementById('movingPacking').checked=false;
  const options=isMoving?josMovingOptions():(isPickupDelivery?[]:(JOS_SERVICE_OPTIONS[serviceName]||card.dataset.detail.split(';').map(x=>x.trim()).filter(Boolean)));
+ if(serviceName==='Jasa Belanja'){
+  const detail='Jasa Belanja — Rp50.000';document.getElementById('serviceDetail').value=detail;
+  document.getElementById('selectedChoiceSummary').textContent='Jasa Belanja — tarif dasar Rp50.000; ongkos antar dihitung otomatis setelah alamat toko dan tujuan diisi.';
+  toggle.hidden=true;toggle.parentElement.hidden=true;
+ }else{toggle.hidden=false;toggle.parentElement.hidden=false;}
  options.forEach(option=>{
   const chip=document.createElement('button');chip.type='button';chip.className='choice-chip';
   if(isMoving && option.startsWith('Pindah kosan') && option.includes('diskon sampai 31 Desember 2026')){
