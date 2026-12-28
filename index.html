@@ -1193,9 +1193,11 @@ function josGetOrderPricing(option, mitraCount){
  const perMitra=/per\s+mitra/i.test(option),perAcUnit=serviceName==='Jasa Cuci AC';
  const driverDays=serviceName==='Jasa Supir'&&/keluar kota/i.test(option);
  const installPoints=serviceName==='Instalasi Listrik'&&/Pemasangan instalasi baru/i.test(option);
- const qtyBased=perMitra||perAcUnit||driverDays||installPoints;
- let subtotal=price*(qtyBased?qty:1),mitraFee=perMitra?price:null;
- let breakdown=rupiah(price)+(perMitra?' × '+qty+' mitra':perAcUnit?' × '+qty+' unit':driverDays?' × '+qty+' hari':installPoints?' × '+qty+' titik':' (tarif pilihan)'),notes=[];
+ const selectorLabel=String(document.querySelector('label[for="mitraCount"]')?.textContent||'').trim().toLowerCase();
+ const mitraBased=perMitra||selectorLabel==='jumlah mitra yang dibutuhkan';
+ const qtyBased=mitraBased||perAcUnit||driverDays||installPoints;
+ let subtotal=price*(qtyBased?qty:1),mitraFee=mitraBased?Math.round(price*.80):null;
+ let breakdown=rupiah(price)+(mitraBased?' × '+qty+' mitra':perAcUnit?' × '+qty+' unit':driverDays?' × '+qty+' hari':installPoints?' × '+qty+' titik':' (tarif pilihan)'),notes=[];
  if(/mulai\s+Rp/i.test(option)||/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
  if(installPoints){subtotal=qty<=5?qty*80000:400000+(qty-5)*50000;breakdown=qty<=5?qty+' titik × Rp80.000':'5 titik × Rp80.000 + '+(qty-5)+' titik × Rp50.000';}
  if(serviceName==='Jasa Supir'&&driverDays)breakdown=rupiah(price)+' × '+qty+' hari';
@@ -1208,12 +1210,12 @@ function josGetOrderPricing(option, mitraCount){
   if(packing)breakdown+=' + packing '+rupiah(packing)+' ('+rupiah(75000)+' × '+qty+' mitra)';
  }
  if(serviceName==='Potong Rumput'){const machine=document.getElementById('grassMachine')?.checked?75000:0;if(machine){subtotal+=machine;breakdown+=' + sewa mesin '+rupiah(machine)+' (opsional)';}}
- // Total harga pelanggan dibagi langsung: 80% untuk seluruh mitra yang ditugaskan dan 20% untuk JOS.
- // Semua komponen yang masuk subtotal pesanan mengikuti pembagian yang sama.
+ // Untuk layanan berbasis mitra: tarif per mitra dikalikan jumlah mitra.
+ // Total tagihan = tarif per mitra × jumlah mitra; setiap mitra menerima 80% tarif per mitra.
  const grossMitraFee=subtotal;
  const admin=Math.round(grossMitraFee*.20);
  const netMitraTotal=Math.max(0,grossMitraFee-admin);
- const displayedMitraFee=Math.max(0,Math.round(netMitraTotal/qty));
+ const displayedMitraFee=mitraBased?Math.max(0,Math.round(netMitraTotal/qty)):Math.max(0,Math.round(netMitraTotal));
  return {subtotal,admin,total:subtotal,breakdown,notes,unitQty:qty,mitraFee:displayedMitraFee,grossMitraFee};
 }
 let josMovingTransportLastCalc=null;
