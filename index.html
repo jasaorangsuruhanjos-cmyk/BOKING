@@ -3936,6 +3936,7 @@ josLoadCustomerOrders=async function(){
   input.dataset.lat=String(point.lat);input.dataset.lng=String(point.lng);
   input.dispatchEvent(new Event('change',{bubbles:true}));
   input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dataset.lat=String(point.lat);input.dataset.lng=String(point.lng);
   hideSuggestions(input);
   if(activeInput===input&&map)moveMapTo(point,true);
  }
@@ -3972,7 +3973,7 @@ josLoadCustomerOrders=async function(){
  });
  document.addEventListener('focusin',function(event){
   const input=event.target;
-  if(input instanceof HTMLInputElement&&input.matches('#pickupAddress,#deliveryAddress,#movingFromAddress,#movingToAddress,#serviceAddress,[data-jos-address-input]')&&input.value.trim().length>=3){
+  if(input instanceof HTMLInputElement&&input.matches('#pickupAddress,#deliveryAddress,#movingFromAddress,#movingToAddress,#serviceAddress,[data-jos-address-input]')&&!input.dataset.lat&&input.value.trim().length>=3){
    input.dispatchEvent(new Event('input',{bubbles:true}));
   }
  });
@@ -4044,6 +4045,7 @@ josLoadCustomerOrders=async function(){
    activeInput.value=label;
    activeInput.dataset.lat=String(pendingPoint.lat);activeInput.dataset.lng=String(pendingPoint.lng);
    activeInput.dispatchEvent(new Event('input',{bubbles:true}));
+   activeInput.dataset.lat=String(pendingPoint.lat);activeInput.dataset.lng=String(pendingPoint.lng);
    activeInput.dispatchEvent(new Event('change',{bubbles:true}));
    picker.hidden=true;
   }finally{saveButton.disabled=false;}
