@@ -1293,45 +1293,31 @@ document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpda
 
 const JOS_SERVICE_OPTIONS={
 'Pindahan & Angkut Barang':[],
-'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp125.000 per mitra','Hanya muat — sedang — Rp150.000 per mitra (minimal 2 mitra)','Hanya muat — banyak — Rp150.000 per mitra (minimal 3 mitra)','Hanya bongkar — sedikit — Rp125.000 per mitra','Hanya bongkar — sedang — Rp150.000 per mitra (minimal 2 mitra)','Hanya bongkar — banyak — Rp150.000 per mitra (minimal 3 mitra)','Bongkar muat — sedikit — Rp150.000 per mitra','Bongkar muat — sedang — Rp200.000 per mitra (minimal 2 mitra)','Bongkar muat — banyak — Rp250.000 per mitra (minimal 4 mitra)'],
-'Home Cleaning':['Cleaning kos — Rp150.000 per mitra','Cleaning rumah / kantor kecil — Rp150.000 per mitra','Cleaning rumah / kantor sedang — Rp180.000 per mitra (minimal 2 mitra)','Cleaning rumah / kantor besar — Rp200.000 per mitra (minimal 3 mitra)','Cleaning gudang — sortir barang dan rapihkan gudang — Rp150.000 per mitra'],
-'Potong Rumput':['Area kecil — Rp150.000 per mitra','Area sedang — Rp200.000 per mitra (minimal 2 mitra)','Area besar — Rp200.000 per mitra (minimal 3 mitra)'],
-'Pertukangan':['Pekerjaan ringan — Rp120.000 per mitra','Pekerjaan sedang — Rp150.000 per mitra (minimal 2 mitra)','Pekerjaan berat — Rp200.000 per mitra (minimal 2 mitra)'],
-'Kusen, Jendela & Aluminium':['Tukang — Rp200.000 per mitra','Helper — Rp150.000 per mitra','Borongan — survei Rp100.000 (biaya survei tidak dapat dikembalikan; tanpa biaya admin tambahan)'],
+'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp150.000 per mitra','Hanya muat — sedang — Rp190.000 per mitra (minimal 2 mitra)','Hanya muat — banyak — Rp190.000 per mitra (minimal 3 mitra)','Hanya bongkar — sedikit — Rp150.000 per mitra','Hanya bongkar — sedang — Rp190.000 per mitra (minimal 2 mitra)','Hanya bongkar — banyak — Rp190.000 per mitra (minimal 3 mitra)','Bongkar muat — sedikit — Rp190.000 per mitra','Bongkar muat — sedang — Rp225.000 per mitra (minimal 2 mitra)','Bongkar muat — banyak — Rp300.000 per mitra (minimal 3 mitra)'],
+'Home Cleaning':['Cleaning kos — Rp190.000 per mitra','Cleaning rumah / kantor kecil — Rp190.000 per mitra','Cleaning rumah / kantor sedang — Rp225.000 per mitra (minimal 2 mitra)','Cleaning rumah / kantor besar — Rp250.000 per mitra (minimal 3 mitra)','Cleaning gudang — Rp190.000 per mitra (minimal 2 mitra)'],
+'Potong Rumput':['Area kecil — Rp190.000 per mitra','Area sedang — Rp225.000 per mitra (minimal 2 mitra)','Area besar — Rp250.000 per mitra (minimal 3 mitra)'],
+'Pertukangan':['Pekerjaan ringan — Rp150.000 per mitra','Pekerjaan sedang — Rp190.000 per mitra (minimal 2 mitra)','Pekerjaan berat — Rp250.000 per mitra (minimal 2 mitra)'],
+'Kusen, Jendela & Aluminium':['Tukang — Rp250.000 per mitra','Helper — Rp190.000 per mitra'],
 'Cuci Toren Air':['300 liter (kecil) — Rp125.000 per toren','510–650 liter (sedang) — Rp150.000 per toren','700–1.100 liter (besar) — Rp200.000 per toren','1.150–1.600 liter (super) — Rp250.000 per toren','1.650–2.200 liter (super besar) — Rp300.000 per toren','2.250–3.300 liter (jumbo) — Rp350.000 per toren','3.350–4.300 liter (super jumbo) — Rp400.000 per toren','4.350–5.300 liter (super jumbo XXL) — Rp450.000 per toren'],
 'Pijat Relaksasi':['60 menit — Rp125.000','90 menit — Rp175.000','120 menit — Rp225.000','Tambahan durasi — Rp50.000 per 30 menit'],
-'Jasa Supir':['Jasa supir 4 jam — Rp150.000','Jasa supir 8 jam — Rp200.000','Jasa supir 12 jam — Rp250.000','Jasa supir keluar kota — Rp300.000 per hari'],
-'Instalasi Listrik':['Pemeriksaan / perbaikan instalasi — Rp200.000','Pemasangan instalasi baru — Rp80.000 per titik (5 titik pertama), Rp50.000 per titik selanjutnya'],
-'Taman & Landscaping':['Perawatan ringan — Rp150.000 per mitra','Penataan taman sedang — Rp250.000 per mitra','Landscaping / pekerjaan besar — Rp400.000 per mitra'],
-'Jasa Cuci AC':['Cuci AC 0,5–1 PK — Rp80.000 per unit','Cuci AC 1,5–2 PK — Rp100.000 per unit'],
-'Pengecatan':['Pengecatan ringan — Rp150.000 per mitra (minimal 1 mitra)','Pengecatan sedang — Rp200.000 per mitra (minimal 2 mitra)','Pengecatan besar — Rp200.000 per mitra (minimal 3 mitra)'],
-'Perbaikan Perabot':['Perbaikan ringan — Rp100.000 per mitra','Perbaikan sedang — Rp125.000 per mitra','Perbaikan berat — Rp150.000 per mitra'],
-'Jasa Packing':['Packing sedikit — Rp125.000 per mitra','Packing sedang — Rp150.000 per mitra (minimal 2 mitra)','Packing banyak — Rp200.000 per mitra (minimal 3 mitra)'],
+'Jasa Supir':['Jasa supir 4 jam — Rp190.000','Jasa supir 8 jam — Rp250.000','Jasa supir 12 jam — Rp300.000','Jasa supir keluar kota — Rp380.000 per hari'],
+'Instalasi Listrik':['Perbaikan instalasi — Rp250.000'],
+'Taman & Landscaping':['Perawatan ringan — Rp180.000 per mitra','Perawatan sedang — Rp250.000 per mitra (minimal 2 mitra)','Landscaping / besar — Rp300.000 per mitra (minimal 2 mitra)'],
+'Jasa Cuci AC':['Cuci AC 0,5–1 PK — Rp100.000 per unit','Cuci AC 1,2–2 PK — Rp120.000 per unit'],
+'Pengecatan':['Pengecatan ringan — Rp190.000 per mitra','Pengecatan sedang — Rp225.000 per mitra','Pengecatan besar — Rp250.000 per mitra'],
+'Perbaikan Perabot':['Perbaikan ringan — Rp150.000 per mitra','Perbaikan sedang — Rp180.000 per mitra','Perbaikan berat — Rp225.000 per mitra'],
+'Jasa Packing':['Packing sedikit — Rp150.000 per mitra','Packing sedang — Rp190.000 per mitra (minimal 2 mitra)','Packing banyak — Rp250.000 per mitra (minimal 3 mitra)'],
 'Jasa Antar Jemput':[],
-'Jasa Belanja':['Antar barang ke kurir — Rp30.000','Pengantaran 0–5 km — Rp30.000','Pengantaran 6–15 km — Rp50.000','Pengantaran 16–25 km — Rp80.000','Pengantaran 16–25 km — Rp80.000'],
-'Jasa Antri':['Antrean singkat — Rp75.000','Antrean sedang — Rp100.000','Antrean lama — Rp150.000'],
-'Jasa Menguburkan Hewan Peliharaan':['Hamster / kelinci / kucing — Rp100.000','Kucing / anjing sedang — Rp125.000','Anjing besar — Rp150.000'],
-'Jasa Kubur Plasenta / Ari Ari':['Jasa kubur plasenta / Ari Ari — Rp100.000'],
-'Pencarian / Pengambilan Bangkai Hewan':['Lokasi mudah dijangkau — Rp100.000','Lokasi sulit dijangkau — Rp125.000','Lokasi tersembunyi — Rp150.000'],
-'Caregiver / Pendamping Pasien RS':['Pendampingan 8 jam — Rp150.000 per mitra','Pendampingan 12 jam — Rp180.000 per mitra','Pendampingan 24 jam — Rp350.000 per mitra'],
-'Layanan Request Jasa Sesuai Kebutuhan':['Tarif jasa — Rp100.000 per mitra','Tarif jasa — Rp150.000 per mitra','Tarif jasa — Rp200.000 per mitra','Tarif jasa — Rp250.000 per mitra','Tarif jasa — Rp300.000 per mitra']
+'Jasa Belanja':[],
+'Jasa Antri':['Antrean singkat — Rp100.000','Antrean sedang — Rp150.000','Antrean lama — Rp200.000'],
+'Jasa Menguburkan Hewan Peliharaan':['Kucing / hamster / kelinci kecil — Rp100.000','Kucing / kelinci / anjing sedang — Rp150.000','Anjing / musang besar — Rp225.000'],
+'Jasa Kubur Plasenta / Ari Ari':['Jasa kubur plasenta — Rp150.000'],
+'Pencarian / Pengambilan Bangkai Hewan':['Lokasi mudah dijangkau — Rp120.000','Lokasi sulit dijangkau — Rp150.000','Lokasi tersembunyi — Rp190.000'],
+'Caregiver / Pendamping Pasien RS':['Caregiver 8 jam — Rp190.000 per mitra','Caregiver 12 jam — Rp225.000 per mitra','Caregiver 24 jam — Rp450.000 per mitra'],
+'Layanan Request Jasa Sesuai Kebutuhan':['Tarif jasa — Rp120.000 per mitra','Tarif jasa — Rp150.000 per mitra','Tarif jasa — Rp190.000 per mitra','Tarif jasa — Rp225.000 per mitra','Tarif jasa — Rp250.000 per mitra','Tarif jasa — Rp300.000 per mitra']
 };
 function josMovingOptions(){
- const today=new Date();
- const promoEnds=new Date('2026-12-31T23:59:59');
- const promoActive=today<=promoEnds;
- const kos=promoActive
-  ?'Pindah kosan — Rp125.000 per mitra (harga normal Rp150.000; diskon sampai 31 Desember 2026)'
-  :'Pindah kosan — Rp150.000 per mitra';
- return [
-  kos,
-  'Pindah rumah — Kecil — Rp150.000 per mitra',
-  'Pindah rumah — Sedang — Rp200.000 per mitra (minimal 2 mitra)',
-  'Pindah rumah — Besar — Rp200.000 per mitra (minimal 3 mitra)',
-  'Pindahan kantor — Kecil — Rp200.000 per mitra',
-  'Pindahan kantor — Sedang — Rp200.000 per mitra (minimal 3 mitra)',
-  'Pindahan kantor — Besar — Rp250.000 per mitra (minimal 4 mitra)'
- ];
+ return ['Pindah rumah — Kecil — Rp180.000 per mitra','Pindah rumah — Sedang — Rp225.000 per mitra (minimal 2 mitra)','Pindah rumah — Besar — Rp250.000 per mitra (minimal 4 mitra)','Pindahan kantor — Kecil — Rp200.000 per mitra','Pindahan kantor — Sedang — Rp225.000 per mitra (minimal 2 mitra)','Pindahan kantor — Besar — Rp250.000 per mitra (minimal 4 mitra)'];
 }
 function josApplyMovingMitraRule(option){
  const select=document.getElementById('mitraCount');
@@ -1347,14 +1333,7 @@ function josApplyMovingMitraRule(option){
  if(Number(select.value||1)<min)select.value=String(min);
 }
 
-function josApplyPaintingMitraRule(option){
- const select=document.getElementById('mitraCount');
- if(!select)return;
- const painting=selectedService?.dataset?.name==='Pengecatan';
- const min=painting&&/Pengecatan besar/i.test(option||'')?3:(painting&&/Pengecatan sedang/i.test(option||'')?2:1);
- select.min=String(min);
- if(Number(select.value||1)<min)select.value=String(min);
-}
+function josApplyPaintingMitraRule(option){josApplyCategoryMitraRule(option);}
 
 function josApplyCategoryMitraRule(option){
  const select=document.getElementById('mitraCount');
