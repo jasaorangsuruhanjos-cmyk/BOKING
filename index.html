@@ -1416,7 +1416,7 @@ function openSheet(card){
  if(pickupDeliveryFields)pickupDeliveryFields.hidden=!['Jasa Antar Jemput','Jasa Belanja'].includes(serviceName);
  const routeTitle=pickupDeliveryFields?.querySelector('b');if(routeTitle)routeTitle.textContent=serviceName==='Jasa Belanja'?'📍 Lokasi belanja ke alamat rumah':'📍 Rute perjalanan';
  const routeHint=pickupDeliveryFields?.querySelector('small');if(routeHint)routeHint.textContent=serviceName==='Jasa Belanja'?'Isi lokasi belanja sebagai titik awal dan alamat rumah pelanggan sebagai tujuan.':'Isi titik jemput terlebih dahulu, lalu alamat tujuan. Tambahkan titik berikutnya jika perlu kembali ke lokasi awal.';
- const routeStatus=document.getElementById('pickupDeliveryFareStatus');if(routeStatus)routeStatus.textContent=serviceName==='Jasa Belanja'?'Tarif antar ke rumah Rp50.000 untuk 10 km pertama, lalu Rp4.000/km.':'Tarif otomatis Rp50.000 untuk 5 km pertama, lalu Rp4.000/km di atas 5 km.';
+ const routeStatus=document.getElementById('pickupDeliveryFareStatus');if(routeStatus)routeStatus.textContent=serviceName==='Jasa Belanja'?'Tarif dasar Rp50.000. Setelah alamat toko dan tujuan diisi: Rp50.000 untuk 10 km pertama, lalu Rp4.000/km berikutnya.':'Tarif otomatis Rp50.000 untuk 5 km pertama, lalu Rp4.000/km di atas 5 km.';
  document.getElementById('serviceAddress').parentElement.hidden=isMoving||serviceName==='Jasa Antar Jemput';
  ['pickupAddress','deliveryAddress'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  const extraStops=document.getElementById('extraDeliveryAddresses');if(extraStops)extraStops.innerHTML='';
@@ -1466,6 +1466,15 @@ function openSheet(card){
  document.getElementById('jobNote').value='';
  document.getElementById('selectedChoiceSummary').textContent='Belum ada pilihan yang dipilih.';
  updateOrderEstimate('');
+ if(serviceName==='Jasa Belanja'){
+  const detail='Jasa Belanja — Rp50.000';
+  document.getElementById('serviceDetail').value=detail;
+  document.getElementById('mitraCount').value='1';
+  document.getElementById('mitraCount').hidden=true;
+  const mitraLabel=document.querySelector('label[for="mitraCount"]');if(mitraLabel)mitraLabel.hidden=true;
+  document.getElementById('selectedChoiceSummary').textContent='Jasa Belanja — tarif dasar Rp50.000. Ongkos antar dihitung otomatis: Rp50.000 untuk 10 km pertama, lalu Rp4.000/km berikutnya.';
+  updateOrderEstimate(detail);
+ }
  document.getElementById('missingServiceNotice').hidden=true;
  josUpdateJobMediaVisibility();
  toggle.hidden=false;
