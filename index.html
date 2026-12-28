@@ -3558,35 +3558,93 @@ const josCustomerGpsMaps=new Map();
 const josCustomerGpsChannels=new Map();
 const josCustomerGpsGeoCache=new Map();
 function josGpsSafeText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function josGpsSplitAddresses(raw){
+ const value=String(raw||'').replace(/\\n/g,' ').trim();
+ let pickup='',destination='';
+ const labeled=value.match(/Alamat\\s*1\\s*:\\s*(.+?)\\s*(?:→|->|\\|)\\s*Alamat\\s*2\\s*:\\s*(.+?)(?=\\s*(?:\\||$))/i);
+ const moving=value.match(/Alamat awal\\s*:\\s*(.+?)\\s*(?:\\||$).*?Alamat tujuan pindah\\s*:\\s*(.+?)(?=\\s*(?:\\||$))/i);
+ if(labeled){pickup=labeled[1].trim();destination=labeled[2].trim();}
+ else if(moving){pickup=moving[1].trim();destination=moving[2].trim();}
+ else{
+  const parts=value.split(/\\s*(?:→|->)\\s*/).map(x=>x.trim()).filter(Boolean);
+  pickup=parts[0]||value;
+  destination=parts[1]||'';
+ }
+ return {pickup:pickup.replace(/^Alamat (?:awal|1):\\s*/i,''),destination:destination.replace(/^Alamat (?:tujuan pindah|2):\\s*/i,'')};
+}
 async function josGpsGeocode(address){
  const key=String(address||'').trim();
  if(!key)return null;
  if(josCustomerGpsGeoCache.has(key))return josCustomerGpsGeoCache.get(key);
+ let point=null;
  try{
-  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(key+', Indonesia');
-  const response=await fetch(url,{headers:{'Accept':'application/json'}});
-  if(!response.ok)throw Error('Geocoding tidak tersedia');
-  const rows=await response.json();
-  const point=rows?.[0]?{lat:Number(rows[0].lat),lng:Number(rows[0].lon)}:null;
-  josCustomerGpsGeoCache.set(key,point);return point;
- }catch(e){console.warn('Lokasi tujuan belum dapat dipetakan:',e.message);return null;}
+  const response=await fetch('https://photon.komoot.io/api/?limit=1&lang=id&q='+encodeURIComponent(key+', Indonesia'),{headers:{'Accept':'application/json'}});
+  if(response.ok){const rows=await response.json(),coords=rows.features?.[0]?.geometry?.coordinates;if(coords?.length>=2)point={lat:Number(coords[1]),lng:Number(coords[0])};}
+ }catch(e){/* fallback to Nominatim */}
+ if(!point){
+  try{
+   const response=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q='+encodeURIComponent(key),{headers:{'Accept':'application/json'}});
+   if(response.ok){const rows=await response.json();if(rows?.[0])point={lat:Number(rows[0].lat),lng:Number(rows[0].lon)};}
+  }catch(e){console.warn('Geocoding alamat JOS gagal:',e.message);}
+ }
+ if(point&&Number.isFinite(point.lat)&&Number.isFinite(point.lng))josCustomerGpsGeoCache.set(key,point);
+ return point;
+}
+async function josGpsGetDrivingRoute(from,to){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
+ try{
+  const url='https://router.project-osrm.org/route/v1/driving/'+from.lng+','+from.lat+';'+to.lng+','+to.lat+'?overview=full&geometries=geojson&steps=false';
+  const response=await fetch(url,{signal:controller.signal});
+  if(!response.ok)throw Error('Layanan rute tidak merespons');
+  const data=await response.json(),route=data.routes?.[0];
+  if(data.code!=='Ok'||!route)throw Error('Rute jalan tidak ditemukan');
+  return route;
+ }finally{clearTimeout(timer);}
+}
+function josGpsFormatDistance(meters){
+ return meters<1000?Math.round(meters)+' m':(meters/1000).toFixed(1)+' km';
 }
 async function josGpsRefreshRoute(state,loc){
- if(!state.destination||!loc)return;
+ if(!state.pickup||!loc)return;
+ const distanceEl=state.panel.querySelector('.jos-gps-distance');
+ const etaEl=state.panel.querySelector('.jos-gps-eta');
  try{
-  const url=`https://router.project-osrm.org/route/v1/driving/${loc.longitude},${loc.latitude};${state.destination.lng},${state.destination.lat}?overview=full&geometries=geojson`;
-  const response=await fetch(url);
-  if(!response.ok)throw Error('Rute belum tersedia');
-  const data=await response.json(),route=data.routes?.[0];
-  if(!route)return;
-  const km=route.distance/1000,mins=Math.max(1,Math.round(route.duration/60));
-  state.panel.querySelector('.jos-gps-distance').textContent='Jarak: '+(km<1?Math.round(route.distance)+' m':km.toFixed(1)+' km');
-  state.panel.querySelector('.jos-gps-eta').textContent='Estimasi: ±'+mins+' menit';
-  const coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
-  if(state.route){state.map.removeLayer(state.route);}
-  state.route=L.polyline(coords,{color:'#0878d1',weight:5,opacity:.8}).addTo(state.map);
-  state.map.fitBounds(state.route.getBounds(),{padding:[24,24]});
- }catch(e){console.warn('Rute GPS belum tersedia:',e.message);}
+  const first=await josGpsGetDrivingRoute({lat:Number(loc.latitude),lng:Number(loc.longitude)},state.pickup);
+  const firstKm=first.distance/1000,firstMins=Math.max(1,Math.round(first.duration/60));
+  distanceEl.textContent='Ke pelanggan: '+josGpsFormatDistance(first.distance);
+  etaEl.textContent='Waktu tiba: ±'+firstMins+' menit';
+  const firstCoords=first.geometry.coordinates.map(c=>[c[1],c[0]]);
+  if(state.routeToPickup)state.map.removeLayer(state.routeToPickup);
+  state.routeToPickup=L.polyline(firstCoords,{color:'#0878d1',weight:6,opacity:.9}).addTo(state.map);
+  const bounds=[...firstCoords];
+  if(state.destination){
+   try{
+    const second=await josGpsGetDrivingRoute(state.pickup,state.destination);
+    const secondCoords=second.geometry.coordinates.map(c=>[c[1],c[0]]);
+    if(state.routeToDestination)state.map.removeLayer(state.routeToDestination);
+    state.routeToDestination=L.polyline(secondCoords,{color:'#16a36a',weight:5,opacity:.9,dashArray:'9 7'}).addTo(state.map);
+    bounds.push(...secondCoords);
+    state.panel.querySelector('.gps-updated').textContent='Biru: Mitra → pelanggan • Hijau: pelanggan → tujuan. Total rute lanjutan '+josGpsFormatDistance(second.distance)+'.';
+   }catch(e){
+    state.panel.querySelector('.gps-updated').textContent='Rute Mitra ke pelanggan tampil. Rute ke tujuan belum tersedia: '+e.message;
+   }
+  }else{
+   state.panel.querySelector('.gps-updated').textContent='Rute Mitra ke alamat pelanggan berhasil dimuat.';
+  }
+  if(state.pickupMarker)state.pickupMarker.setLatLng([state.pickup.lat,state.pickup.lng]);
+  else state.pickupMarker=L.marker([state.pickup.lat,state.pickup.lng]).addTo(state.map).bindPopup('📍 Lokasi pelanggan / penjemputan');
+  if(state.destination){
+   if(state.destinationMarker)state.destinationMarker.setLatLng([state.destination.lat,state.destination.lng]);
+   else state.destinationMarker=L.marker([state.destination.lat,state.destination.lng]).addTo(state.map).bindPopup('🏁 Lokasi tujuan');
+  }
+  state.map.fitBounds(L.latLngBounds(bounds),{padding:[25,25],maxZoom:15});
+  state.lastRouteError='';
+ }catch(e){
+  console.warn('Rute live GPS JOS belum tersedia:',e.message);
+  distanceEl.textContent='Jarak: belum tersedia';
+  etaEl.textContent='Estimasi: belum tersedia';
+  state.panel.querySelector('.gps-updated').textContent='Rute belum dapat dihitung. Pastikan GPS Mitra aktif dan alamat pelanggan jelas. '+e.message;
+ }
 }
 function josGpsUpdateCustomerMap(orderId,rows){
  const state=josCustomerGpsMaps.get(String(orderId));
@@ -3596,7 +3654,7 @@ function josGpsUpdateCustomerMap(orderId,rows){
   const key=String(loc.mitra_id||'mitra');
   const point=[Number(loc.latitude),Number(loc.longitude)];
   if(state.markers.has(key))state.markers.get(key).setLatLng(point);
-  else{const icon=L.divIcon({className:'',html:'<div class=\"jos-mitra-marker\"><span>🏍️</span><b>JOS</b></div>',iconSize:[68,34],iconAnchor:[34,17]});state.markers.set(key,L.marker(point,{icon}).addTo(state.map).bindPopup('🏍️ Mitra JOS'));}
+  else{const icon=L.divIcon({className:'',html:'<div class="jos-mitra-marker"><span>🏍️</span><b>JOS</b></div>',iconSize:[68,34],iconAnchor:[34,17]});state.markers.set(key,L.marker(point,{icon}).addTo(state.map).bindPopup('🏍️ Mitra JOS'));}
  });
  if(valid.length){
   const latest=valid.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at))[0];
@@ -3605,23 +3663,35 @@ function josGpsUpdateCustomerMap(orderId,rows){
   const updated=new Date(latest.updated_at||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   state.panel.querySelector('.gps-updated').textContent='Lokasi terakhir diperbarui '+updated;
   const link=state.panel.querySelector('.jos-gps-directions');
-  if(link&&state.address)link.href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+encodeURIComponent(latest.latitude+','+latest.longitude)+'%3B'+(state.destination?state.destination.lat+','+state.destination.lng:'');
-  if(state.destination&&!state.routePending&&Date.now()-(state.lastRouteAt||0)>60000){state.routePending=true;state.lastRouteAt=Date.now();josGpsRefreshRoute(state,latest).finally(()=>{state.routePending=false;});}
+  if(link&&state.pickup)link.href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+encodeURIComponent(latest.latitude+','+latest.longitude)+'%3B'+state.pickup.lat+','+state.pickup.lng;
+  if(state.pickup&&!state.routePending&&Date.now()-(state.lastRouteAt||0)>60000){
+   state.routePending=true;state.lastRouteAt=Date.now();
+   josGpsRefreshRoute(state,latest).finally(()=>{state.routePending=false;});
+  }
  }else{
   state.panel.querySelector('.gps-updated').textContent='Menunggu sinyal GPS Mitra. Pastikan Mitra mengizinkan akses lokasi.';
+  state.panel.querySelector('.jos-gps-distance').textContent='Jarak: menunggu GPS Mitra';
+  state.panel.querySelector('.jos-gps-eta').textContent='Estimasi: menunggu GPS Mitra';
  }
 }
 async function josCustomerStartLiveGps(orderId,address){
- const id=String(orderId),panel=document.querySelector(`[data-jos-live-gps="${CSS.escape(id)}"]`);
+ const id=String(orderId),panel=document.querySelector('[data-jos-live-gps="'+CSS.escape(id)+'"]');
  if(!panel||typeof L==='undefined')return;
  if(josCustomerGpsMaps.has(id))return;
  const mapEl=panel.querySelector('.jos-live-gps-map');
  const map=L.map(mapEl,{scrollWheelZoom:false}).setView([-2.5,118],4);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
- const state={map,panel,markers:new Map(),route:null,hasCentered:false,address:String(address||''),destination:null,routePending:false};
+ const addresses=josGpsSplitAddresses(address);
+ const state={map,panel,markers:new Map(),routeToPickup:null,routeToDestination:null,hasCentered:false,address:String(address||''),pickup:null,destination:null,routePending:false};
  josCustomerGpsMaps.set(id,state);
  setTimeout(()=>map.invalidateSize(),250);
- state.destination=await josGpsGeocode(address);
+ state.pickup=await josGpsGeocode(addresses.pickup);
+ if(addresses.destination)state.destination=await josGpsGeocode(addresses.destination);
+ if(!state.pickup){
+  panel.querySelector('.jos-gps-distance').textContent='Jarak: alamat belum terbaca';
+  panel.querySelector('.jos-gps-eta').textContent='Estimasi: alamat belum terbaca';
+  panel.querySelector('.gps-updated').textContent='Alamat penjemputan belum dapat ditemukan di peta. Periksa alamat pesanan.';
+ }
  const {data,error}=await josDb.from('jos_order_live_locations')
   .select('order_id,mitra_id,latitude,longitude,accuracy,heading,speed,updated_at')
   .eq('order_id',id).order('updated_at',{ascending:false});
@@ -3650,256 +3720,10 @@ josLoadCustomerOrders=async function(){
   const orderId=panel.getAttribute('data-jos-live-gps');
   const card=panel.closest('.order-track-card');
   const address=card?.querySelector('small')?.textContent||'';
-  // Ambil alamat dari panel induk agar marker tujuan dapat dirutekan jika alamat terdeteksi.
-  const addressMatch=address.match(/Alamat:\s*([^\\n]+?)(?:Detail:|Total tagihan:|$)/);
+  const addressMatch=address.match(/Alamat:\\s*([^\\n]+?)(?:Detail:|Total tagihan:|$)/);
   josCustomerStartLiveGps(orderId,addressMatch?.[1]?.trim()||'');
  });
 };
-
-// Tarif tambahan mobil pindahan otomatis mengikuti jarak rute jalan raya (OSRM).
-let josMovingDistanceKm=null;
-let josMovingRouteRequest=0;
-const JOS_MOVING_VEHICLES=[
- {id:'pickup',name:'Mobil bak / pickup',base:250000,perKm:20000},
- {id:'blindvan',name:'Mobil Blind Van',base:300000,perKm:25000},
- {id:'engkelbak',name:'Engkel bak',base:500000,perKm:45000},
- {id:'engkelbox',name:'Engkel box',base:550000,perKm:50000},
- {id:'cddbak',name:'CDD bak 2,5 ton',base:700000,perKm:60000},
- {id:'cddbox',name:'CDD box',base:800000,perKm:70000},
- {id:'fuso',name:'Fuso',base:1000000,perKm:100000}
-];
-function josFormatVehiclePrice(n){return 'Rp'+Math.round(n).toLocaleString('id-ID');}
-function josUpdateMovingVehicleFareDisplay(){/* Rincian dihitung oleh kalkulator kendaraan staging. */}
-function josRenderMovingVehicleOptions(km){/* Daftar kendaraan mengikuti opsi staging. */}
-// Autocomplete alamat pindahan: hasil dipilih dari saran lokasi dan koordinatnya
-// dipakai langsung untuk rute, sehingga titik tidak ditebak ulang dari teks.
-const josMovingAddressPoints={};
-const josMovingSuggestionTimers={};
-const josMovingSuggestionRequests={};
-function josMovingFeatureLabel(feature){
- const p=feature?.properties||{};
- const main=[p.name,p.housenumber&&p.street?`${p.housenumber} ${p.street}`:p.street].filter(Boolean).join(', ');
- const detail=[p.suburb,p.district,p.city,p.county,p.state,p.country].filter((v,i,a)=>v&&!a.slice(0,i).includes(v));
- return {label:main||detail.join(', '),detail:detail.join(', ')};
-}
-function josMovingSuggestionBox(field){
- let box=field.parentElement.querySelector('.jos-address-suggestions');
- if(!box){box=document.createElement('div');box.className='jos-address-suggestions';box.hidden=true;box.setAttribute('role','listbox');field.insertAdjacentElement('afterend',box);}
- return box;
-}
-async function josMovingSearchSuggestions(field){
- const id=field.id,query=field.value.trim(),box=josMovingSuggestionBox(field);
- if(query.length<3){box.hidden=true;box.replaceChildren();return;}
- const request=(josMovingSuggestionRequests[id]||0)+1;josMovingSuggestionRequests[id]=request;
- box.hidden=false;box.innerHTML='<div class="jos-address-suggestion">Mencari alamat…</div>';
- try{
-  let features=[];
-  try{
-   const response=await fetch('https://photon.komoot.io/api/?limit=6&lang=id&q='+encodeURIComponent(query+', Indonesia'),{headers:{'Accept':'application/json'}});
-   if(response.ok){const data=await response.json();features=(data.features||[]).filter(f=>Array.isArray(f.geometry?.coordinates)&&f.geometry.coordinates.length>=2);}
-  }catch(error){/* lanjut ke penyedia cadangan */}
-  if(!features.length){
-   const fallback=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=id&q='+encodeURIComponent(query),{headers:{'Accept':'application/json'}});
-   if(!fallback.ok)throw new Error('Pencarian alamat sedang tidak tersedia');
-   const rows=await fallback.json();
-   features=(rows||[]).map(row=>({geometry:{coordinates:[Number(row.lon),Number(row.lat)]},properties:{name:row.name||row.display_name,street:row.address?.road||row.address?.pedestrian||'',suburb:row.address?.suburb||row.address?.village||'',district:row.address?.city_district||row.address?.district||row.address?.county||'',city:row.address?.city||row.address?.town||row.address?.municipality||'',state:row.address?.state||'',country:row.address?.country||'Indonesia'}})).filter(f=>Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1]));
-  }
-  if(josMovingSuggestionRequests[id]!==request||field.value.trim()!==query)return;  box.replaceChildren();
-  if(!features.length){box.innerHTML='<div class="jos-address-suggestion">Alamat belum ditemukan. Coba tambahkan kecamatan atau kota.</div>';return;}
-  features.forEach(feature=>{
-   const {label,detail}=josMovingFeatureLabel(feature);if(!label&&!detail)return;
-   const button=document.createElement('button');button.type='button';button.className='jos-address-suggestion';button.setAttribute('role','option');
-   button.innerHTML='<span></span><small></small>';button.querySelector('span').textContent=label||detail;button.querySelector('small').textContent=detail;
-   button.addEventListener('mousedown',event=>event.preventDefault());
-   button.addEventListener('click',()=>{
-    const [lon,lat]=feature.geometry.coordinates;
-    field.value=[label,detail].filter(Boolean).join(', ');
-    josMovingAddressPoints[id]={label:field.value,lat:Number(lat),lon:Number(lon)};
-    box.hidden=true;box.replaceChildren();
-    field.dispatchEvent(new Event('input',{bubbles:true}));
-    field.dispatchEvent(new Event('change',{bubbles:true}));
-   });
-   box.appendChild(button);
-  });
- }catch(error){
-  if(josMovingSuggestionRequests[id]===request){box.innerHTML='<div class="jos-address-suggestion">Saran alamat tidak tersedia sementara. Lengkapi alamat lalu pilih titik di peta.</div>';}
- }
-}
-async function josMovingGeocode(address,fieldId){
- const value=String(address||'').trim();if(!value)throw new Error('Alamat belum lengkap');
- const selected=josMovingAddressPoints[fieldId];
- if(selected&&selected.label===value)return {lat:selected.lat,lon:selected.lon};
- const isCoord=value.match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
- if(isCoord)return {lat:Number(isCoord[1]),lon:Number(isCoord[2])};
- let coords=null;
- try{const response=await fetch('https://photon.komoot.io/api/?limit=1&lang=id&q='+encodeURIComponent(value+', Indonesia'),{headers:{'Accept':'application/json'}});if(response.ok){const data=await response.json();coords=data.features?.[0]?.geometry?.coordinates||null;}}catch(error){/* gunakan cadangan */}
- if(!coords){const fallback=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q='+encodeURIComponent(value),{headers:{'Accept':'application/json'}});if(!fallback.ok)throw new Error('Pencarian alamat tidak tersedia');const rows=await fallback.json();if(rows?.[0])coords=[Number(rows[0].lon),Number(rows[0].lat)];}
- if(!coords||coords.length<2)throw new Error('Alamat tidak ditemukan. Pilih salah satu rekomendasi atau titik di peta.');
- return {lon:Number(coords[0]),lat:Number(coords[1])};
-}
-
-let josPickupDeliveryLastCalc=null,josPickupDeliveryTimer=null,josPickupDeliveryBusy=false;
-const JOS_PICKUP_DELIVERY_RATE={firstFiveKmFare:50000,baseKm:5,perKmAfterBase:3000};
-function josPickupDeliveryInputs(){return [document.getElementById('pickupAddress'),document.getElementById('deliveryAddress'),...document.querySelectorAll('#extraDeliveryAddresses input')].filter(Boolean);}
-async function josFetchWithTimeout(url,options={},timeoutMs=12000,label='Permintaan jaringan'){
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),timeoutMs);
- try{return await fetch(url,{...options,signal:controller.signal});}
- catch(error){if(error?.name==='AbortError')throw new Error(label+' terlalu lama. Periksa koneksi lalu coba lagi.');throw error;}
- finally{clearTimeout(timer);}
-}
-async function josGeocodePickupAddress(input){
- const value=String(input?.value||'').trim();if(!value)throw new Error('Alamat belum lengkap.');
- const saved=josMovingAddressPoints[input.id];if(saved&&saved.label===value)return {lat:Number(saved.lat),lon:Number(saved.lon)};
- const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&bounded=1&viewbox=106.3,-5.8,107.3,-6.9&q='+encodeURIComponent(value+', Jabodetabek, Indonesia');
- const response=await josFetchWithTimeout(url,{headers:{'Accept':'application/json'}},12000,'Pencarian alamat');if(!response.ok)throw new Error('Pencarian alamat sedang sibuk. Coba lagi sebentar.');
- const rows=await response.json();if(!rows?.length)throw new Error('Alamat tidak ditemukan. Perjelas alamat atau pilih titik di peta.');
- if(input.value.trim()!==value)throw new Error('Alamat berubah saat dihitung. Tunggu sebentar agar tarif diperbarui.');
- const point={lat:Number(rows[0].lat),lon:Number(rows[0].lon)};josMovingAddressPoints[input.id]={label:value,lat:point.lat,lon:point.lon};return point;
-}
-async function josCalculatePickupDelivery(force=false){
- if(selectedService?.dataset?.name!=='Jasa Antar Jemput')return null;
- const fields=josPickupDeliveryInputs(),box=document.getElementById('pickupDeliveryFareStatus');
- if(fields.length<2||fields.some(el=>!el.value.trim())){if(box)box.textContent='Isi semua alamat rute untuk menghitung tarif otomatis.';josPickupDeliveryLastCalc=null;return null;}
- const route=fields.map(el=>el.value.trim());
- if(josPickupDeliveryBusy){if(!force)return josPickupDeliveryLastCalc;let waitCount=0;while(josPickupDeliveryBusy&&waitCount++<100)await new Promise(resolve=>setTimeout(resolve,120));if(josPickupDeliveryBusy)throw new Error('Penghitungan rute sebelumnya belum selesai. Silakan coba lagi.');}
- if(josPickupDeliveryLastCalc?.route?.join('||')===route.join('||'))return josPickupDeliveryLastCalc;
- josPickupDeliveryBusy=true;if(box)box.textContent='Menghitung jarak rute kendaraan...';
- try{
-  const points=[];for(const field of fields)points.push(await josGeocodePickupAddress(field));
-  const coordinates=points.map(p=>p.lon+','+p.lat).join(';');
-  const response=await josFetchWithTimeout('https://router.project-osrm.org/route/v1/driving/'+coordinates+'?overview=false&steps=false',{},15000,'Penghitungan jarak antar jemput');
-  if(!response.ok)throw new Error('Layanan pengukur jarak sedang tidak tersedia. Coba lagi sebentar.');
-  const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('Rute kendaraan tidak ditemukan untuk alamat tersebut.');
-  const distanceKm=data.routes[0].distance/1000;
-  const extraKm=Math.max(0,Math.ceil(distanceKm-JOS_PICKUP_DELIVERY_RATE.baseKm-1e-9));
-  const fare=JOS_PICKUP_DELIVERY_RATE.firstFiveKmFare+extraKm*JOS_PICKUP_DELIVERY_RATE.perKmAfterBase;
-  const admin=Math.round(fare*.20),mitraFee=fare-admin,total=fare;josPickupDeliveryLastCalc={distanceKm,fare,admin,mitraFee,total,points,route};
-  const detail='Tarif antar jemput — Rp'+fare.toLocaleString('id-ID')+' per mitra | Jarak rute '+distanceKm.toFixed(1)+' km';document.getElementById('serviceDetail').value=detail;
-  updateOrderEstimate(detail);
-  return josPickupDeliveryLastCalc;
- }catch(error){josPickupDeliveryLastCalc=null;if(box)box.textContent=error.message;const estimate=document.getElementById('priceEstimate');if(estimate)estimate.textContent='Tarif belum dapat dihitung. Periksa alamat atau coba lagi.';return null;}
- finally{josPickupDeliveryBusy=false;}
-}
-function josSchedulePickupDeliveryCalculation(){clearTimeout(josPickupDeliveryTimer);josPickupDeliveryLastCalc=null;if(selectedService?.dataset?.name==='Jasa Antar Jemput')josPickupDeliveryTimer=setTimeout(()=>josCalculatePickupDelivery(false),700);}
-function josAttachPickupAddressField(field){
- if(!field||field.dataset.josPickupBound==='1')return;field.dataset.josPickupBound='1';josMovingSuggestionBox(field);field.setAttribute('autocomplete','off');field.setAttribute('aria-autocomplete','list');
- field.addEventListener('input',()=>{
-  const value=field.value.trim(),saved=josMovingAddressPoints[field.id];
-  if(saved&&saved.label===value){clearTimeout(josMovingSuggestionTimers[field.id]);const box=josMovingSuggestionBox(field);box.hidden=true;box.replaceChildren();}
-  else{if(saved)delete josMovingAddressPoints[field.id];clearTimeout(josMovingSuggestionTimers[field.id]);josMovingSuggestionTimers[field.id]=setTimeout(()=>josMovingSearchSuggestions(field),300);}
-  josSchedulePickupDeliveryCalculation();
- });
- field.addEventListener('change',()=>{josMovingSuggestionBox(field).hidden=true;josSchedulePickupDeliveryCalculation();});
- field.addEventListener('blur',()=>setTimeout(()=>{josMovingSuggestionBox(field).hidden=true;},180));
-}
-['pickupAddress','deliveryAddress'].forEach(id=>josAttachPickupAddressField(document.getElementById(id)));
-document.getElementById('addDeliveryAddress')?.addEventListener('click',()=>{
- const container=document.getElementById('extraDeliveryAddresses');if(!container)return;const count=container.querySelectorAll('input').length+3;
- const wrap=document.createElement('div');wrap.className='jos-address-field';
- wrap.innerHTML='<label class="field" for="extraDeliveryAddress'+count+'">Alamat '+count+' — Titik berikutnya</label><input id="extraDeliveryAddress'+count+'" placeholder="Masukkan alamat berikutnya"/><button type="button" class="jos-pick-address" data-address-target="extraDeliveryAddress'+count+'">📍 Pilih titik di peta</button>';
- container.appendChild(wrap);josAttachPickupAddressField(wrap.querySelector('input'));
- const button=document.getElementById('addDeliveryAddress');if(button)button.textContent='＋ Tambah Alamat ke-'+(count+1);
-});
-
-async function josCalculateMovingDistance(){return josCalculateMovingTransport(true);}
-// Autocomplete dipakai bersama oleh seluruh layanan: form pindahan dan form layanan umum.
-// serviceAddress adalah kolom alamat dinamis yang digunakan oleh semua layanan selain pindahan.
-['movingFromAddress','movingToAddress','serviceAddress'].forEach(id=>{
- const field=document.getElementById(id);if(!field)return;
- josMovingSuggestionBox(field);
- field.setAttribute('autocomplete','off');
- field.setAttribute('aria-autocomplete','list');
- field.addEventListener('input',()=>{
-  const selected=josMovingAddressPoints[id];
-  if(selected&&selected.label===field.value.trim()){clearTimeout(josMovingSuggestionTimers[id]);const box=josMovingSuggestionBox(field);box.hidden=true;box.replaceChildren();}
-  else{if(selected)delete josMovingAddressPoints[id];clearTimeout(josMovingSuggestionTimers[id]);josMovingSuggestionTimers[id]=setTimeout(()=>josMovingSearchSuggestions(field),300);}
-  if(id==='movingFromAddress'||id==='movingToAddress'){
-   josMovingRouteRequest++;josMovingDistanceKm=null;josRenderMovingVehicleOptions(null);
-   const status=document.getElementById('movingDistanceStatus');if(status)status.textContent='Pilih alamat yang sesuai dari rekomendasi untuk menghitung jarak dan tarif.';
-  }
- });
- field.addEventListener('change',()=>{
-  josMovingSuggestionBox(field).hidden=true;
-  if(id==='movingFromAddress'||id==='movingToAddress')josCalculateMovingDistance();
- });
- field.addEventListener('blur',()=>setTimeout(()=>{josMovingSuggestionBox(field).hidden=true;},180));
-});
-
-// Tutup daftar saran saat pelanggan mengetuk area lain.
-document.addEventListener('click',event=>{
- if(!event.target.closest('.jos-address-field'))document.querySelectorAll('.jos-address-suggestions').forEach(box=>box.hidden=true);
-});
-
-// Pemilih alamat OpenStreetMap + geocoding otomatis untuk SEMUA kolom alamat.
-// Alamat yang diketik/dipilih langsung dicari koordinatnya; tombol simpan hanya
-// tampil setelah pelanggan menggeser pin atau memilih titik lain secara manual.
-(function josInitAddressPicker(){
- const panel=document.getElementById('josAddressPicker'),mapNode=document.getElementById('josAddressPickerMap'); if(!panel||!mapNode||typeof L==='undefined')return;
- let map=null,marker=null,target=null,point=null;const autoTimers={},autoRequests={};
- const status=document.getElementById('josAddressPickerStatus');
- const saveButton=document.getElementById('josSavePickedAddress');
- function showSave(show){if(saveButton)saveButton.hidden=!show;}
- function setPoint(latlng,manual=false){
-  point={lat:Number(latlng.lat),lng:Number(latlng.lng)};
-  if(marker)marker.setLatLng(point);
-  else{
-   marker=L.marker(point,{draggable:true}).addTo(map);
-   marker.on('dragend',()=>{point=marker.getLatLng();showSave(true);status.textContent='Titik diubah manual. Tekan “Gunakan titik ini” hanya untuk menyimpan titik baru.';});
-  }
-  if(manual){showSave(true);status.textContent='Titik diubah manual. Tekan “Gunakan titik ini” hanya untuk menyimpan titik baru.';}
- }
- async function resolveAddress(address,id){
-  const value=String(address||'').trim();if(value.length<4)return null;
-  const saved=josMovingAddressPoints[id];if(saved&&saved.label===value)return {lat:saved.lat,lng:saved.lon};
-   let coords=null;
-  try{const response=await fetch('https://photon.komoot.io/api/?limit=1&lang=id&q='+encodeURIComponent(value+', Indonesia'),{headers:{'Accept':'application/json'}});if(response.ok){const data=await response.json();coords=data.features?.[0]?.geometry?.coordinates||null;}}catch(error){/* gunakan cadangan */}
-  if(!coords){const fallback=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q='+encodeURIComponent(value),{headers:{'Accept':'application/json'}});if(!fallback.ok)throw Error('Pencarian alamat tidak tersedia');const rows=await fallback.json();if(rows?.[0])coords=[Number(rows[0].lon),Number(rows[0].lat)];}
-  if(!coords||coords.length<2)throw Error('Alamat belum ditemukan');
-  const ll={lat:Number(coords[1]),lng:Number(coords[0])};
-  josMovingAddressPoints[id]={label:value,lat:ll.lat,lon:ll.lng};
-  return ll;
- }
- async function reverseAddress(latlng){status.textContent='Mencari nama alamat...';try{const u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+latlng.lat+'&lon='+latlng.lng;const r=await fetch(u,{headers:{'Accept':'application/json'}});if(!r.ok)throw Error('Layanan alamat sedang sibuk');const d=await r.json();return d.display_name||'';}catch(e){return '';}}
- async function openPicker(id,trigger){
-  target=document.getElementById(id);if(!target)return;const anchor=trigger||document.querySelector('.jos-pick-address[data-address-target="'+id+'"]');if(anchor?.parentElement)anchor.insertAdjacentElement('afterend',panel);panel.hidden=false;showSave(false);
-  if(!map){map=L.map(mapNode).setView([-6.2,106.816666],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);map.on('click',e=>setPoint(e.latlng,true));}
-  setTimeout(()=>map.invalidateSize(),150);
-  const address=target?.value?.trim()||'';
-  if(!address){point=null;status.textContent='Isi alamat terlebih dahulu agar titik peta dapat mengikuti alamat tersebut.';return;}
-  status.textContent='Mencocokkan alamat dengan peta...';
-  try{const ll=await resolveAddress(address,id);if(!ll)throw Error('Alamat belum ditemukan');map.setView(ll,17);setPoint(ll,false);showSave(false);status.textContent='Titik otomatis mengikuti alamat. Tidak perlu menekan “Gunakan titik ini”. Tombol hanya muncul jika pin diubah manual.';}
-  catch(e){status.textContent='Titik belum ditemukan. Lengkapi nama jalan, kecamatan, dan kota, lalu coba lagi.';}
- }
- // Ketik alamat: koordinat diperbarui otomatis tanpa membuka peta atau menekan tombol.
- ['movingFromAddress','movingToAddress','serviceAddress','pickupAddress','deliveryAddress'].forEach(id=>{
-  const field=document.getElementById(id);if(!field)return;
-  field.addEventListener('input',()=>{
-   clearTimeout(autoTimers[id]);const value=field.value.trim(),request=(autoRequests[id]||0)+1;autoRequests[id]=request;
-   if(josMovingAddressPoints[id]&&josMovingAddressPoints[id].label!==value)delete josMovingAddressPoints[id];
-   if(value.length<4)return;
-   autoTimers[id]=setTimeout(async()=>{
-    try{const ll=await resolveAddress(value,id);if(request!==autoRequests[id]||field.value.trim()!==value)return;
-     if(target?.id===id&&map&& !panel.hidden){map.setView(ll,17);setPoint(ll,false);showSave(false);status.textContent='Titik otomatis mengikuti alamat yang diketik. Tidak perlu menekan tombol.';}
-    }catch(e){/* alamat tetap bisa diketik manual; pencarian akan dicoba lagi saat peta dibuka */}
-   },850);
-  });
- });
- document.addEventListener('click',event=>{const button=event.target.closest('.jos-pick-address');if(button&&button.dataset.addressTarget)openPicker(button.dataset.addressTarget,button);});
- document.getElementById('josCloseAddressPicker').addEventListener('click',()=>{panel.hidden=true;});
- document.getElementById('josUseMyLocation').addEventListener('click',()=>{
-  if(!navigator.geolocation){status.textContent='GPS tidak didukung perangkat.';return;}
-  status.textContent='Mengambil lokasi perangkat...';
-  navigator.geolocation.getCurrentPosition(pos=>{const ll={lat:pos.coords.latitude,lng:pos.coords.longitude};map.setView(ll,17);setPoint(ll,true);},err=>{status.textContent='Lokasi tidak tersedia. Izinkan akses lokasi.';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
- });
- saveButton.addEventListener('click',async()=>{
-  if(!target||!point)return;
-  const address=await reverseAddress(point);
-  if(address){target.value=address;josMovingAddressPoints[target.id]={label:address,lat:Number(point.lat),lon:Number(point.lng)};target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));status.textContent='Titik yang diubah berhasil disimpan.';panel.hidden=true;}
-  else{target.value=point.lat.toFixed(6)+', '+point.lng.toFixed(6);josMovingAddressPoints[target.id]={label:target.value,lat:Number(point.lat),lon:Number(point.lng)};target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));status.textContent='Koordinat titik yang diubah berhasil disimpan.';panel.hidden=true;}
- });
- showSave(false);
-})();
 </script>
 
 
