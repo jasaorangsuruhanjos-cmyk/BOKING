@@ -4128,16 +4128,20 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')josClosePhoto();});
       window.openJosPortal('customer');
     }
   }
-  document.addEventListener('pointerup',function(event){
+  // Use one click path only. The previous pointerup + click combination
+  // activated navigation twice on touch devices and could leave stale panels selected.
+  document.addEventListener('click',function(event){
     var nav=event.target&&event.target.closest?event.target.closest('.bottom .nav[data-nav]'):null;
     if(nav){
       event.preventDefault();
+      event.stopImmediatePropagation();
       activateNav(nav);
       return;
     }
     var card=event.target&&event.target.closest?event.target.closest('#cards .service'):null;
     if(card&&typeof window.openSheet==='function'){
       event.preventDefault();
+      event.stopImmediatePropagation();
       try{window.openSheet(card);}catch(error){console.error('JOS service tap failed:',error);}
     }
   },{capture:true,passive:false});
