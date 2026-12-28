@@ -4089,3 +4089,69 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')josClosePhoto();});
   #josCustomerOrdersList .jos-invoice-card .jos-invoice-meta > b{flex-basis:60%!important}
 }
 </style>
+
+
+<!-- JOS CUSTOMER NAV + SERVICE TAP RECOVERY 2026-12-29 -->
+<style id="jos-customer-nav-tap-recovery-style">
+  .bottom{isolation:isolate}
+  .bottom .nav{pointer-events:auto!important;touch-action:manipulation!important;position:relative!important;z-index:100101!important}
+  #cards{position:relative;z-index:2;pointer-events:auto!important}
+  #cards .service,#cards .service *{touch-action:manipulation}
+  #cards .service{pointer-events:auto!important;cursor:pointer}
+  #cards .service .add{pointer-events:auto!important}
+</style>
+<script id="jos-customer-nav-tap-recovery">
+(function(){
+  'use strict';
+  var lastServiceKey='',lastServiceAt=0;
+  var originalOpenSheet=window.openSheet;
+  if(typeof originalOpenSheet==='function'&&!originalOpenSheet.__josTapGuard){
+    var guardedOpenSheet=function(card){
+      var key=card&&((card.dataset&&card.dataset.name)||card.getAttribute('data-name')||card.textContent||'');
+      var now=Date.now();
+      if(key&&key===lastServiceKey&&now-lastServiceAt<650)return;
+      lastServiceKey=key;lastServiceAt=now;
+      return originalOpenSheet.apply(this,arguments);
+    };
+    guardedOpenSheet.__josTapGuard=true;
+    window.openSheet=guardedOpenSheet;
+  }
+  function activateNav(button){
+    if(!button)return;
+    var dest=button.getAttribute('data-nav')==='Layanan'?'services':
+      button.getAttribute('data-nav')==='Beranda'?'home':null;
+    if(dest&&typeof window.josBottomNavigate==='function'){
+      window.josBottomNavigate(dest);
+    }else if(button.getAttribute('data-nav')==='Pesanan'&&typeof window.openJosPortal==='function'){
+      window.openJosPortal('orders');
+    }else if(button.getAttribute('data-nav')==='Akun'&&typeof window.openJosPortal==='function'){
+      window.openJosPortal('customer');
+    }
+  }
+  document.addEventListener('pointerup',function(event){
+    var nav=event.target&&event.target.closest?event.target.closest('.bottom .nav[data-nav]'):null;
+    if(nav){
+      event.preventDefault();
+      activateNav(nav);
+      return;
+    }
+    var card=event.target&&event.target.closest?event.target.closest('#cards .service'):null;
+    if(card&&typeof window.openSheet==='function'){
+      event.preventDefault();
+      try{window.openSheet(card);}catch(error){console.error('JOS service tap failed:',error);}
+    }
+  },{capture:true,passive:false});
+  // Reassert selected navigation state after older page listeners finish.
+  document.querySelectorAll('.bottom .nav[data-nav]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var name=button.getAttribute('data-nav');
+      if(name==='Layanan'||name==='Beranda'){
+        document.querySelectorAll('.bottom .nav[data-nav]').forEach(function(item){
+          item.classList.toggle('active',item===button);
+        });
+        if(typeof window.setJosPageStatus==='function')window.setJosPageStatus(name);
+      }
+    },{capture:false});
+  });
+})();
+</script>
