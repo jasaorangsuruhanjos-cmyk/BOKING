@@ -1183,16 +1183,16 @@ function josGetOrderPricing(option, mitraCount){
  const serviceName=selectedService?.dataset?.name||'';
  if(serviceName==='Jasa Antar Jemput'){
   const route=josPickupDeliveryLastCalc;if(!route)return null;
-  const qty=Math.max(1,Math.min(10,Number(mitraCount)||1));
-  const subtotal=price*qty;
-  const admin=Math.round(subtotal*.20);
-  const mitraFee=Math.max(0,Math.round(price*.80));
-  return {subtotal,admin,total:subtotal,breakdown:rupiah(price)+' × '+qty+' mitra untuk rute '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:qty,mitraFee,grossMitraFee:subtotal};
+  const fare=route.fare;
+  const subtotal=fare;
+  return {subtotal,admin:Math.round(subtotal*.20),total:subtotal,breakdown:rupiah(fare)+' untuk '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee:Math.round(subtotal*.80),grossMitraFee:subtotal};
  }
  const qty=Math.max(1,Math.min(10,Number(mitraCount)||1));
- const perMitra=/per\s+mitra/i.test(option),perAcUnit=serviceName==='Jasa Cuci AC';
+ if(serviceName==='Jasa Belanja'&&/Antar barang ke kurir/i.test(option))return {subtotal:30000,admin:6000,total:30000,breakdown:'Tambahan antar barang ke kurir Rp30.000',notes:[],unitQty:1,mitraFee:24000,grossMitraFee:30000};
+ if(serviceName==='Jasa Belanja'&&/Jasa belanja/i.test(option))return {subtotal:50000,admin:10000,total:50000,breakdown:'Jasa belanja Rp50.000',notes:[],unitQty:1,mitraFee:40000,grossMitraFee:50000};
+ const perMitra=/per\s+mitra/i.test(option)||document.querySelector('label[for="mitraCount"]')?.textContent.trim()==='Jumlah mitra yang dibutuhkan',perAcUnit=serviceName==='Jasa Cuci AC';
  const driverDays=serviceName==='Jasa Supir'&&/keluar kota/i.test(option);
- const installPoints=serviceName==='Instalasi Listrik'&&/Pemasangan instalasi baru/i.test(option);
+ const installPoints=false;
  const selectorLabel=String(document.querySelector('label[for="mitraCount"]')?.textContent||'').trim().toLowerCase();
  const mitraBased=perMitra||selectorLabel==='jumlah mitra yang dibutuhkan';
  const qtyBased=mitraBased||perAcUnit||driverDays||installPoints;
@@ -1284,7 +1284,7 @@ function updateOrderEstimate(option){
  estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+extra+'</small>';
  if(selectedService?.dataset?.name==='Jasa Antar Jemput'&&josPickupDeliveryLastCalc){
   const route=josPickupDeliveryLastCalc,qty=pricing.unitQty||1,box=document.getElementById('pickupDeliveryFareStatus');
-  if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif jasa per mitra: <b>'+rupiah(route.fare)+'</b><br>Jumlah mitra: <b>'+qty+'</b><br><span style="color:#0878c9">Estimasi total pelanggan: '+rupiah(pricing.total)+' (tanpa biaya admin tambahan)</span>';
+  if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif rute: <b>'+rupiah(route.fare)+'</b><br><span style="color:#0878c9">Estimasi total pelanggan: '+rupiah(pricing.total)+'</span>';
   const summary=document.getElementById('selectedChoiceSummary');
   if(summary)summary.textContent='Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
  }
@@ -1295,28 +1295,28 @@ document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpda
 
 const JOS_SERVICE_OPTIONS={
 'Pindahan & Angkut Barang':[],
-'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp125.000 per mitra','Hanya muat — sedang — Rp150.000 per mitra (minimal 2 mitra)','Hanya muat — banyak — Rp150.000 per mitra (minimal 3 mitra)','Hanya bongkar — sedikit — Rp125.000 per mitra','Hanya bongkar — sedang — Rp150.000 per mitra (minimal 2 mitra)','Hanya bongkar — banyak — Rp150.000 per mitra (minimal 3 mitra)','Bongkar muat — sedikit — Rp150.000 per mitra','Bongkar muat — sedang — Rp200.000 per mitra (minimal 2 mitra)','Bongkar muat — banyak — Rp250.000 per mitra (minimal 4 mitra)'],
-'Home Cleaning':['Cleaning kos — Rp150.000 per mitra','Cleaning rumah / kantor kecil — Rp150.000 per mitra','Cleaning rumah / kantor sedang — Rp180.000 per mitra (minimal 2 mitra)','Cleaning rumah / kantor besar — Rp200.000 per mitra (minimal 3 mitra)','Cleaning gudang — sortir barang dan rapihkan gudang — Rp150.000 per mitra'],
-'Potong Rumput':['Area kecil — Rp150.000 per mitra','Area sedang — Rp200.000 per mitra (minimal 2 mitra)','Area besar — Rp200.000 per mitra (minimal 3 mitra)'],
-'Pertukangan':['Pekerjaan ringan — Rp120.000 per mitra','Pekerjaan sedang — Rp150.000 per mitra (minimal 2 mitra)','Pekerjaan berat — Rp200.000 per mitra (minimal 2 mitra)'],
-'Kusen, Jendela & Aluminium':['Tukang — Rp200.000 per mitra','Helper — Rp150.000 per mitra','Borongan — survei Rp100.000 (biaya survei tidak dapat dikembalikan; tanpa biaya admin tambahan)'],
+'Bongkar Muat / TKBM':['Hanya muat — sedikit — Rp150.000 per mitra','Hanya muat — sedang — Rp190.000 per mitra','Hanya muat — banyak — Rp190.000 per mitra','Hanya bongkar — sedikit — Rp150.000 per mitra','Hanya bongkar — sedang — Rp190.000 per mitra','Hanya bongkar — banyak — Rp190.000 per mitra','Bongkar muat — sedikit — Rp190.000 per mitra','Bongkar muat — sedang — Rp225.000 per mitra','Bongkar muat — banyak — Rp300.000 per mitra'],
+'Home Cleaning':['Cleaning kos — Rp190.000 per mitra','Cleaning rumah / kantor kecil — Rp190.000 per mitra','Cleaning rumah / kantor sedang — Rp225.000 per mitra','Cleaning rumah / kantor besar — Rp250.000 per mitra','Cleaning gudang — Rp190.000 per mitra'],
+'Potong Rumput':['Area kecil — Rp190.000 per mitra','Area sedang — Rp225.000 per mitra','Area besar — Rp250.000 per mitra'],
+'Pertukangan':['Pekerjaan ringan — Rp150.000 per mitra','Pekerjaan sedang — Rp190.000 per mitra','Pekerjaan berat — Rp250.000 per mitra'],
+'Kusen, Jendela & Aluminium':['Tukang — Rp250.000 per mitra','Helper — Rp190.000 per mitra'],
 'Cuci Toren Air':['300 liter (kecil) — Rp125.000 per toren','510–650 liter (sedang) — Rp150.000 per toren','700–1.100 liter (besar) — Rp200.000 per toren','1.150–1.600 liter (super) — Rp250.000 per toren','1.650–2.200 liter (super besar) — Rp300.000 per toren','2.250–3.300 liter (jumbo) — Rp350.000 per toren','3.350–4.300 liter (super jumbo) — Rp400.000 per toren','4.350–5.300 liter (super jumbo XXL) — Rp450.000 per toren'],
 'Pijat Relaksasi':['60 menit — Rp125.000','90 menit — Rp175.000','120 menit — Rp225.000','Tambahan durasi — Rp50.000 per 30 menit'],
-'Jasa Supir':['Jasa supir 4 jam — Rp150.000','Jasa supir 8 jam — Rp200.000','Jasa supir 12 jam — Rp250.000','Jasa supir keluar kota — Rp300.000 per hari'],
-'Instalasi Listrik':['Pemeriksaan / perbaikan instalasi — Rp200.000','Pemasangan instalasi baru — Rp80.000 per titik (5 titik pertama), Rp50.000 per titik selanjutnya'],
-'Taman & Landscaping':['Perawatan ringan — Rp150.000 per mitra','Penataan taman sedang — Rp250.000 per mitra','Landscaping / pekerjaan besar — Rp400.000 per mitra'],
-'Jasa Cuci AC':['Cuci AC 0,5–1 PK — Rp80.000 per unit','Cuci AC 1,5–2 PK — Rp100.000 per unit'],
-'Pengecatan':['Pengecatan ringan — Rp150.000 per mitra (minimal 1 mitra)','Pengecatan sedang — Rp200.000 per mitra (minimal 2 mitra)','Pengecatan besar — Rp200.000 per mitra (minimal 3 mitra)'],
-'Perbaikan Perabot':['Perbaikan ringan — Rp100.000 per mitra','Perbaikan sedang — Rp125.000 per mitra','Perbaikan berat — Rp150.000 per mitra'],
-'Jasa Packing':['Packing sedikit — Rp125.000 per mitra','Packing sedang — Rp150.000 per mitra (minimal 2 mitra)','Packing banyak — Rp200.000 per mitra (minimal 3 mitra)'],
+'Jasa Supir':['Jasa supir 4 jam — Rp190.000','Jasa supir 8 jam — Rp250.000','Jasa supir 12 jam — Rp300.000','Jasa supir keluar kota — Rp380.000 per hari'],
+'Instalasi Listrik':['Perbaikan instalasi — Rp250.000 per mitra'],
+'Taman & Landscaping':['Perawatan ringan — Rp180.000 per mitra','Perawatan sedang — Rp250.000 per mitra','Landscaping / pekerjaan besar — Rp300.000 per mitra'],
+'Jasa Cuci AC':['Cuci AC 0,5–1 PK — Rp100.000 per unit','Cuci AC 1,2–2 PK — Rp120.000 per unit'],
+'Pengecatan':['Pengecatan ringan — Rp190.000 per mitra','Pengecatan sedang — Rp225.000 per mitra','Pengecatan besar — Rp250.000 per mitra'],
+'Perbaikan Perabot':['Perbaikan ringan — Rp150.000 per mitra','Perbaikan sedang — Rp180.000 per mitra','Perbaikan berat — Rp225.000 per mitra'],
+'Jasa Packing':['Packing sedikit — Rp150.000 per mitra','Packing sedang — Rp190.000 per mitra','Packing banyak — Rp250.000 per mitra'],
 'Jasa Antar Jemput':[],
-'Jasa Belanja':['Antar barang ke kurir — Rp30.000','Pengantaran 0–5 km — Rp30.000','Pengantaran 6–15 km — Rp50.000','Pengantaran 16–25 km — Rp80.000','Pengantaran 16–25 km — Rp80.000'],
-'Jasa Antri':['Antrean singkat — Rp75.000','Antrean sedang — Rp100.000','Antrean lama — Rp150.000'],
-'Jasa Menguburkan Hewan Peliharaan':['Hamster / kelinci / kucing — Rp100.000','Kucing / anjing sedang — Rp125.000','Anjing besar — Rp150.000'],
-'Jasa Kubur Plasenta / Ari Ari':['Jasa kubur plasenta / Ari Ari — Rp100.000'],
-'Pencarian / Pengambilan Bangkai Hewan':['Lokasi mudah dijangkau — Rp100.000','Lokasi sulit dijangkau — Rp125.000','Lokasi tersembunyi — Rp150.000'],
-'Caregiver / Pendamping Pasien RS':['Pendampingan 8 jam — Rp150.000 per mitra','Pendampingan 12 jam — Rp180.000 per mitra','Pendampingan 24 jam — Rp350.000 per mitra'],
-'Layanan Request Jasa Sesuai Kebutuhan':['Tarif jasa — Rp100.000 per mitra','Tarif jasa — Rp150.000 per mitra','Tarif jasa — Rp200.000 per mitra','Tarif jasa — Rp250.000 per mitra','Tarif jasa — Rp300.000 per mitra']
+'Jasa Belanja':['Jasa belanja — Rp50.000','Antar barang ke kurir — tambahan Rp30.000','Antar barang ke rumah — Rp50.000 untuk 10 km pertama, lalu Rp4.000/km'],
+'Jasa Antri':['Antrean singkat — Rp100.000 per mitra','Antrean sedang — Rp150.000 per mitra','Antrean lama — Rp200.000 per mitra'],
+'Jasa Menguburkan Hewan Peliharaan':['Kucing / hamster / kelinci kecil — Rp100.000 per mitra','Kucing / kelinci / anjing sedang — Rp150.000 per mitra','Anjing / musang besar — Rp225.000 per mitra'],
+'Jasa Kubur Plasenta / Ari Ari':['Jasa kubur plasenta / Ari Ari — Rp150.000 per mitra'],
+'Pencarian / Pengambilan Bangkai Hewan':['Lokasi mudah dijangkau — Rp120.000 per mitra','Lokasi sulit dijangkau — Rp150.000 per mitra','Lokasi tersembunyi — Rp190.000 per mitra'],
+'Caregiver / Pendamping Pasien RS':['Pendampingan 8 jam — Rp190.000 per mitra','Pendampingan 12 jam — Rp225.000 per mitra','Pendampingan 24 jam — Rp450.000 per mitra'],
+'Layanan Request Jasa Sesuai Kebutuhan':['Tarif jasa — Rp120.000 per mitra','Tarif jasa — Rp150.000 per mitra','Tarif jasa — Rp190.000 per mitra','Tarif jasa — Rp225.000 per mitra','Tarif jasa — Rp250.000 per mitra','Tarif jasa — Rp300.000 per mitra']
 };
 function josMovingOptions(){
  const today=new Date();
@@ -1327,12 +1327,12 @@ function josMovingOptions(){
   :'Pindah kosan — Rp150.000 per mitra';
  return [
   kos,
-  'Pindah rumah — Kecil — Rp150.000 per mitra',
-  'Pindah rumah — Sedang — Rp200.000 per mitra (minimal 2 mitra)',
-  'Pindah rumah — Besar — Rp200.000 per mitra (minimal 3 mitra)',
+  'Pindah rumah — Kecil — Rp180.000 per mitra',
+  'Pindah rumah — Sedang — Rp225.000 per mitra',
+  'Pindah rumah — Besar — Rp250.000 per mitra',
   'Pindahan kantor — Kecil — Rp200.000 per mitra',
-  'Pindahan kantor — Sedang — Rp200.000 per mitra (minimal 3 mitra)',
-  'Pindahan kantor — Besar — Rp250.000 per mitra (minimal 4 mitra)'
+  'Pindahan kantor — Sedang — Rp225.000 per mitra',
+  'Pindahan kantor — Besar — Rp250.000 per mitra'
  ];
 }
 function josApplyMovingMitraRule(option){
@@ -1397,6 +1397,7 @@ function openSheet(card){
  toggle.firstChild.textContent='Pilih paket / detail layanan';
  const isMoving=serviceName==='Pindahan & Angkut Barang';
  const isPickupDelivery=serviceName==='Jasa Antar Jemput';
+  const isShopping=serviceName==='Jasa Belanja';
  const isRequest=serviceName==='Layanan Request Jasa Sesuai Kebutuhan';
  const requestFields=document.getElementById('josRequestServiceFields');
  if(requestFields){requestFields.hidden=!isRequest;document.getElementById('josRequestServiceText').value='';}
@@ -1409,7 +1410,10 @@ function openSheet(card){
  grassMachine.disabled=false;
  document.getElementById('movingAddressFields').hidden=!isMoving;
  const pickupDeliveryFields=document.getElementById('pickupDeliveryAddressFields');
- if(pickupDeliveryFields)pickupDeliveryFields.hidden=serviceName!=='Jasa Antar Jemput';
+ if(pickupDeliveryFields)pickupDeliveryFields.hidden=!['Jasa Antar Jemput','Jasa Belanja'].includes(serviceName);
+ const routeTitle=pickupDeliveryFields?.querySelector('b');if(routeTitle)routeTitle.textContent=serviceName==='Jasa Belanja'?'📍 Lokasi belanja ke alamat rumah':'📍 Rute perjalanan';
+ const routeHint=pickupDeliveryFields?.querySelector('small');if(routeHint)routeHint.textContent=serviceName==='Jasa Belanja'?'Isi lokasi belanja sebagai titik awal dan alamat rumah pelanggan sebagai tujuan.':'Isi titik jemput terlebih dahulu, lalu alamat tujuan. Tambahkan titik berikutnya jika perlu kembali ke lokasi awal.';
+ const routeStatus=document.getElementById('pickupDeliveryFareStatus');if(routeStatus)routeStatus.textContent=serviceName==='Jasa Belanja'?'Tarif antar ke rumah Rp50.000 untuk 10 km pertama, lalu Rp4.000/km.':'Tarif otomatis Rp50.000 untuk 5 km pertama, lalu Rp4.000/km di atas 5 km.';
  document.getElementById('serviceAddress').parentElement.hidden=isMoving||serviceName==='Jasa Antar Jemput';
  ['pickupAddress','deliveryAddress'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  const extraStops=document.getElementById('extraDeliveryAddresses');if(extraStops)extraStops.innerHTML='';
@@ -1554,12 +1558,12 @@ async function sendOrder(){
   const isPickupDelivery=selectedService?.dataset?.name==='Jasa Antar Jemput';
   let pickupDeliveryPricing=null;
   if(isPickupDelivery){pickupDeliveryPricing=await josOrderTimeout(josCalculatePickupDelivery(true),30000,'Penghitungan tarif antar jemput');if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
-  const pickupDeliveryStops=isPickupDelivery?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
+  const pickupDeliveryStops=(isPickupDelivery||isShopping)?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
   const movingFrom=document.getElementById('movingFromAddress')?.value.trim()||'';
   const movingTo=document.getElementById('movingToAddress')?.value.trim()||'';
   const address=isMoving
    ?'Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo
-   :isPickupDelivery?pickupDeliveryStops.map((value,index)=>'Alamat '+(index+1)+': '+value).join(' → ')
+   :(isPickupDelivery||isShopping)?pickupDeliveryStops.map((value,index)=>'Alamat '+(index+1)+': '+value).join(' → ')
    :document.getElementById('serviceAddress').value.trim();
   const jobDate=document.getElementById('jobDate').value;
   const jobTime=document.getElementById('jobTime').value;
