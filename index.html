@@ -4155,3 +4155,36 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')josClosePhoto();});
   });
 })();
 </script>
+
+
+<!-- JOS GLOBAL TOUCH SAFETY: SPLASH MUST NOT BLOCK APP INTERACTION -->
+<style id="jos-splash-touch-safety">
+  #josLaunchSplash{pointer-events:none!important;touch-action:none!important}
+</style>
+<script id="jos-splash-touch-safety-controller">
+(function(){
+  'use strict';
+  var splash=document.getElementById('josLaunchSplash');
+  if(!splash)return;
+  splash.style.pointerEvents='none';
+  var removed=false;
+  function dismissSplash(){
+    if(removed)return;
+    removed=true;
+    var current=document.getElementById('josLaunchSplash');
+    if(!current)return;
+    current.classList.add('is-hidden');
+    current.setAttribute('aria-hidden','true');
+    window.setTimeout(function(){
+      if(current.parentNode)current.parentNode.removeChild(current);
+    },320);
+  }
+  if(document.readyState==='complete'){
+    window.setTimeout(dismissSplash,250);
+  }else{
+    window.addEventListener('load',function(){window.setTimeout(dismissSplash,250);},{once:true});
+  }
+  // Independent failsafe in case a WebView does not deliver the load event.
+  window.setTimeout(dismissSplash,1800);
+})();
+</script>
