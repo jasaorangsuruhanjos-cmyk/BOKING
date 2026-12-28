@@ -1280,11 +1280,11 @@ function updateOrderEstimate(option){
  if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;}
  const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
  estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+extra+'</small>';
- if(['Jasa Antar Jemput','Jasa Belanja'].includes(selectedService?.dataset?.name)&&josPickupDeliveryLastCalc){
+ if(selectedService?.dataset?.name==='Jasa Antar Jemput'&&josPickupDeliveryLastCalc){
   const route=josPickupDeliveryLastCalc,qty=pricing.unitQty||1,box=document.getElementById('pickupDeliveryFareStatus');
-  if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif rute: <b>'+rupiah(pricing.total)+'</b><br><span style="color:#0878c9">'+(selectedService?.dataset?.name==='Jasa Belanja'?'Rp50.000 untuk 10 km pertama, lalu Rp4.000/km':'Estimasi total pelanggan')+'</span>';
+  if(box)box.innerHTML='Jarak rute: <b>'+route.distanceKm.toFixed(1)+' km</b><br>Tarif rute: <b>'+rupiah(route.fare)+'</b><br><span style="color:#0878c9">Estimasi total pelanggan: '+rupiah(pricing.total)+'</span>';
   const summary=document.getElementById('selectedChoiceSummary');
-  if(summary)summary.textContent=selectedService?.dataset?.name==='Jasa Belanja'?'Jasa belanja + ongkos antar berdasarkan jarak: '+rupiah(pricing.total):'Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
+  if(summary)summary.textContent='Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
  }
 }
 document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyMovingMitraRule(detail);josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
@@ -1392,7 +1392,7 @@ function openSheet(card){
  document.getElementById('sheetDesc').textContent=card.dataset.desc;
  const choices=document.getElementById('serviceChoices'),toggle=document.getElementById('choiceToggle');
  choices.innerHTML='';choices.hidden=true;toggle.setAttribute('aria-expanded','false');
- toggle.firstChild.textContent=serviceName==='Jasa Belanja'?'Jasa Belanja — Rp50.000':'Pilih paket / detail layanan';
+ toggle.firstChild.textContent='Pilih paket / detail layanan';
  const isMoving=serviceName==='Pindahan & Angkut Barang';
  const isPickupDelivery=serviceName==='Jasa Antar Jemput';
  const isRequest=serviceName==='Layanan Request Jasa Sesuai Kebutuhan';
@@ -1407,10 +1407,7 @@ function openSheet(card){
  grassMachine.disabled=false;
  document.getElementById('movingAddressFields').hidden=!isMoving;
  const pickupDeliveryFields=document.getElementById('pickupDeliveryAddressFields');
- if(pickupDeliveryFields)pickupDeliveryFields.hidden=!['Jasa Antar Jemput','Jasa Belanja'].includes(serviceName);
- const routeTitle=pickupDeliveryFields?.querySelector('b');if(routeTitle)routeTitle.textContent=serviceName==='Jasa Belanja'?'📍 Lokasi belanja ke alamat rumah':'📍 Rute perjalanan';
- const routeHint=pickupDeliveryFields?.querySelector('small');if(routeHint)routeHint.textContent=serviceName==='Jasa Belanja'?'Isi lokasi belanja sebagai titik awal dan alamat rumah pelanggan sebagai tujuan.':'Isi titik jemput terlebih dahulu, lalu alamat tujuan. Tambahkan titik berikutnya jika perlu kembali ke lokasi awal.';
- const routeStatus=document.getElementById('pickupDeliveryFareStatus');if(routeStatus)routeStatus.textContent=serviceName==='Jasa Belanja'?'Tarif dasar Rp50.000. Setelah alamat toko dan tujuan diisi: Rp50.000 untuk 10 km pertama, lalu Rp4.000/km berikutnya.':'Tarif otomatis Rp50.000 untuk 5 km pertama, lalu Rp4.000/km di atas 5 km.';
+ if(pickupDeliveryFields)pickupDeliveryFields.hidden=serviceName!=='Jasa Antar Jemput';
  document.getElementById('serviceAddress').parentElement.hidden=isMoving||serviceName==='Jasa Antar Jemput';
  ['pickupAddress','deliveryAddress'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  const extraStops=document.getElementById('extraDeliveryAddresses');if(extraStops)extraStops.innerHTML='';
@@ -1460,15 +1457,6 @@ function openSheet(card){
  document.getElementById('jobNote').value='';
  document.getElementById('selectedChoiceSummary').textContent='Belum ada pilihan yang dipilih.';
  updateOrderEstimate('');
- if(serviceName==='Jasa Belanja'){
-  const detail='Jasa Belanja — Rp50.000';
-  document.getElementById('serviceDetail').value=detail;
-  document.getElementById('mitraCount').value='1';
-  document.getElementById('mitraCount').hidden=true;
-  const mitraLabel=document.querySelector('label[for="mitraCount"]');if(mitraLabel)mitraLabel.hidden=true;
-  document.getElementById('selectedChoiceSummary').textContent='Jasa Belanja — tarif dasar Rp50.000. Ongkos antar dihitung otomatis: Rp50.000 untuk 10 km pertama, lalu Rp4.000/km berikutnya.';
-  updateOrderEstimate(detail);
- }
  document.getElementById('missingServiceNotice').hidden=true;
  josUpdateJobMediaVisibility();
  toggle.hidden=false;
@@ -1567,15 +1555,14 @@ async function sendOrder(){
   const phone=document.getElementById('customerPhone').value.trim();
   const isMoving=selectedService?.dataset?.name==='Pindahan & Angkut Barang';
   const isPickupDelivery=selectedService?.dataset?.name==='Jasa Antar Jemput';
-  const isShopping=selectedService?.dataset?.name==='Jasa Belanja';
   let pickupDeliveryPricing=null;
-  if(isPickupDelivery||isShopping){pickupDeliveryPricing=await josOrderTimeout(josCalculatePickupDelivery(true),30000,isShopping?'Penghitungan tarif antar barang':'Penghitungan tarif antar jemput');if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
-  const pickupDeliveryStops=(isPickupDelivery||isShopping)?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
+  if(isPickupDelivery){pickupDeliveryPricing=await josOrderTimeout(josCalculatePickupDelivery(true),30000,'Penghitungan tarif antar jemput');if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
+  const pickupDeliveryStops=isPickupDelivery?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
   const movingFrom=document.getElementById('movingFromAddress')?.value.trim()||'';
   const movingTo=document.getElementById('movingToAddress')?.value.trim()||'';
   const address=isMoving
    ?'Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo
-   :(isPickupDelivery||isShopping)?pickupDeliveryStops.map((value,index)=>'Alamat '+(index+1)+': '+value).join(' → ')
+   :isPickupDelivery?pickupDeliveryStops.map((value,index)=>'Alamat '+(index+1)+': '+value).join(' → ')
    :document.getElementById('serviceAddress').value.trim();
   const jobDate=document.getElementById('jobDate').value;
   const jobTime=document.getElementById('jobTime').value;
