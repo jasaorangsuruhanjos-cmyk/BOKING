@@ -1397,7 +1397,6 @@ function openSheet(card){
  toggle.firstChild.textContent='Pilih paket / detail layanan';
  const isMoving=serviceName==='Pindahan & Angkut Barang';
  const isPickupDelivery=serviceName==='Jasa Antar Jemput';
-  const isShopping=serviceName==='Jasa Belanja';
  const isRequest=serviceName==='Layanan Request Jasa Sesuai Kebutuhan';
  const requestFields=document.getElementById('josRequestServiceFields');
  if(requestFields){requestFields.hidden=!isRequest;document.getElementById('josRequestServiceText').value='';}
@@ -1556,8 +1555,9 @@ async function sendOrder(){
   const phone=document.getElementById('customerPhone').value.trim();
   const isMoving=selectedService?.dataset?.name==='Pindahan & Angkut Barang';
   const isPickupDelivery=selectedService?.dataset?.name==='Jasa Antar Jemput';
+  const isShopping=selectedService?.dataset?.name==='Jasa Belanja';
   let pickupDeliveryPricing=null;
-  if(isPickupDelivery){pickupDeliveryPricing=await josOrderTimeout(josCalculatePickupDelivery(true),30000,'Penghitungan tarif antar jemput');if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
+  if(isPickupDelivery||isShopping){pickupDeliveryPricing=await josOrderTimeout(josCalculatePickupDelivery(true),30000,isShopping?'Penghitungan tarif antar barang':'Penghitungan tarif antar jemput');if(!pickupDeliveryPricing){toast('Lengkapi alamat dan tunggu tarif otomatis berhasil dihitung sebelum mengirim pesanan.');resetButton();return;}}
   const pickupDeliveryStops=(isPickupDelivery||isShopping)?josPickupDeliveryInputs().map(el=>el.value.trim()).filter(Boolean):[];
   const movingFrom=document.getElementById('movingFromAddress')?.value.trim()||'';
   const movingTo=document.getElementById('movingToAddress')?.value.trim()||'';
