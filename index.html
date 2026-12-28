@@ -1641,7 +1641,7 @@ async function sendOrder(){
    ' | Jam: '+(jobTime||'-')+
    ' | Jumlah mitra: '+mitraCount+
    ' | Catatan: '+(jobNote||'-')+
-   (finalEstimate===null?'':' | Rincian: '+orderPricing.breakdown+' | Harga pelanggan final: '+rupiah(finalEstimate))+
+   (finalEstimate===null?'':' | Rincian: '+orderPricing.breakdown+' | Harga pelanggan final: '+rupiah(finalEstimate)+' | Skema tarif: JOS_80_20_V2')+
    (customerMedia.length?' | Foto/video area kerja: '+customerMedia.map((m,i)=>(i+1)+'. '+m.name+' ('+m.type+'): '+m.url).join(' | '):'');
   const rec={
    customer_id:user.id,kode_order:code,source_app:'JOS',nama_pelanggan:name,
