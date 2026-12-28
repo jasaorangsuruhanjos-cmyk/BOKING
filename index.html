@@ -3628,45 +3628,45 @@ function josGpsFormatDistance(meters){
  return meters<1000?Math.round(meters)+' m':(meters/1000).toFixed(1)+' km';
 }
 async function josGpsRefreshRoute(state,loc){
- if(!state.pickup||!loc)return;
+ if(!loc)return;
  const distanceEl=state.panel.querySelector('.jos-gps-distance');
  const etaEl=state.panel.querySelector('.jos-gps-eta');
+ const current={lat:Number(loc.latitude),lng:Number(loc.longitude)};
+ const inDelivery=String(state.orderStatus||'').toLowerCase().includes('proses pengerjaan')||
+  String(state.orderStatus||'').toLowerCase().includes('pengerjaan berlangsung')||
+  String(state.orderStatus||'').toLowerCase().includes('sedang dikerjakan');
+ const target=inDelivery?state.destination:state.pickup;
+ if(!target){
+  distanceEl.textContent=inDelivery?'Jarak ke tujuan: alamat tujuan belum tersedia':'Jarak: alamat pelanggan belum tersedia';
+  etaEl.textContent='Estimasi: menunggu alamat tujuan';
+  return;
+ }
  try{
-  const first=await josGpsGetDrivingRoute({lat:Number(loc.latitude),lng:Number(loc.longitude)},state.pickup);
-  const firstKm=first.distance/1000,firstMins=Math.max(1,Math.round(first.duration/60));
-  distanceEl.textContent='Ke pelanggan: '+josGpsFormatDistance(first.distance);
-  etaEl.textContent='Waktu tiba: ±'+firstMins+' menit';
-  const firstCoords=first.geometry.coordinates.map(c=>[c[1],c[0]]);
-  if(state.routeToPickup)state.map.removeLayer(state.routeToPickup);
-  state.routeToPickup=L.polyline(firstCoords,{color:'#0878d1',weight:6,opacity:.9}).addTo(state.map);
-  const bounds=[...firstCoords];
-  if(state.destination){
-   try{
-    const second=await josGpsGetDrivingRoute(state.pickup,state.destination);
-    const secondCoords=second.geometry.coordinates.map(c=>[c[1],c[0]]);
-    if(state.routeToDestination)state.map.removeLayer(state.routeToDestination);
-    state.routeToDestination=L.polyline(secondCoords,{color:'#16a36a',weight:5,opacity:.9,dashArray:'9 7'}).addTo(state.map);
-    bounds.push(...secondCoords);
-    state.panel.querySelector('.gps-updated').textContent='Biru: Mitra → pelanggan • Hijau: pelanggan → tujuan. Total rute lanjutan '+josGpsFormatDistance(second.distance)+'.';
-   }catch(e){
-    state.panel.querySelector('.gps-updated').textContent='Rute Mitra ke pelanggan tampil. Rute ke tujuan belum tersedia: '+e.message;
-   }
-  }else{
-   state.panel.querySelector('.gps-updated').textContent='Rute Mitra ke alamat pelanggan berhasil dimuat.';
-  }
+  const route=await josGpsGetDrivingRoute(current,target);
+  const mins=Math.max(1,Math.round(route.duration/60));
+  distanceEl.textContent=(inDelivery?'Ke tujuan: ':'Ke pelanggan: ')+josGpsFormatDistance(route.distance);
+  etaEl.textContent='Estimasi tiba: ±'+mins+' menit';
+  const coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+  if(state.routeToPickup){state.map.removeLayer(state.routeToPickup);state.routeToPickup=null;}
+  if(state.routeToDestination){state.map.removeLayer(state.routeToDestination);state.routeToDestination=null;}
+  const routeColor=inDelivery?'#16a36a':'#0878d1';
+  state.routeActive=L.polyline(coords,{color:routeColor,weight:6,opacity:.92}).addTo(state.map);
   if(state.pickupMarker)state.pickupMarker.setLatLng([state.pickup.lat,state.pickup.lng]);
-  else state.pickupMarker=L.marker([state.pickup.lat,state.pickup.lng]).addTo(state.map).bindPopup('📍 Lokasi pelanggan / penjemputan');
+  else if(state.pickup)state.pickupMarker=L.marker([state.pickup.lat,state.pickup.lng]).addTo(state.map).bindPopup('📍 Lokasi pelanggan / penjemputan');
   if(state.destination){
    if(state.destinationMarker)state.destinationMarker.setLatLng([state.destination.lat,state.destination.lng]);
    else state.destinationMarker=L.marker([state.destination.lat,state.destination.lng]).addTo(state.map).bindPopup('🏁 Lokasi tujuan');
   }
-  state.map.fitBounds(L.latLngBounds(bounds),{padding:[25,25],maxZoom:15});
+  state.panel.querySelector('.gps-updated').textContent=inDelivery
+   ?'Mitra sudah mulai pekerjaan. Garis hijau menunjukkan rute posisi Mitra saat ini → lokasi tujuan (tanpa tol).'
+   :'Garis biru menunjukkan rute posisi Mitra saat ini → lokasi pelanggan/penjemputan (tanpa tol).';
+  state.map.fitBounds(L.latLngBounds(coords),{padding:[25,25],maxZoom:15});
   state.lastRouteError='';
  }catch(e){
   console.warn('Rute live GPS JOS belum tersedia:',e.message);
-  distanceEl.textContent='Jarak: belum tersedia';
-  etaEl.textContent='Estimasi: belum tersedia';
-  state.panel.querySelector('.gps-updated').textContent='Rute belum dapat dihitung. Pastikan GPS Mitra aktif dan alamat pelanggan jelas. '+e.message;
+  distanceEl.textContent=inDelivery?'Jarak ke tujuan: belum tersedia':'Jarak ke pelanggan: belum tersedia';
+  etaEl.textContent='Estimasi tiba: belum tersedia';
+  state.panel.querySelector('.gps-updated').textContent='Rute tanpa tol belum dapat dihitung. Pastikan GPS Mitra aktif dan alamat '+(inDelivery?'tujuan':'pelanggan')+' jelas. '+e.message;
  }
 }
 function josGpsUpdateCustomerMap(orderId,rows){
@@ -3705,7 +3705,10 @@ async function josCustomerStartLiveGps(orderId,address){
  const map=L.map(mapEl,{scrollWheelZoom:false}).setView([-2.5,118],4);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
  const addresses=josGpsSplitAddresses(address);
- const state={map,panel,markers:new Map(),routeToPickup:null,routeToDestination:null,hasCentered:false,address:String(address||''),pickup:null,destination:null,routePending:false};
+ const orderCard=panel.closest('.order-track-card');
+ const orderText=orderCard?.innerText||'';
+ const statusMatch=orderText.match(/Status database:\\s*([^\\n]+)/i)||orderText.match(/Status:\\s*([^\\n]+)/i);
+ const state={map,panel,markers:new Map(),routeToPickup:null,routeToDestination:null,routeActive:null,hasCentered:false,address:String(address||''),pickup:null,destination:null,routePending:false,orderStatus:statusMatch?.[1]?.trim()||''};
  josCustomerGpsMaps.set(id,state);
  setTimeout(()=>map.invalidateSize(),250);
  state.pickup=await josGpsGeocode(addresses.pickup);
