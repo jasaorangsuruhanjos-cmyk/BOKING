@@ -3889,6 +3889,185 @@ josLoadCustomerOrders=async function(){
 
 <script src="/jos-invoice-pdf-download.js?v=20261221-1"></script>
 
+
+<script id="jos-address-autocomplete-and-map-fix">
+(function(){
+ 'use strict';
+ const picker=document.getElementById('josAddressPicker');
+ const mapNode=document.getElementById('josAddressPickerMap');
+ const statusNode=document.getElementById('josAddressPickerStatus');
+ const saveButton=document.getElementById('josSavePickedAddress');
+ const closeButton=document.getElementById('josCloseAddressPicker');
+ const locationButton=document.getElementById('josUseMyLocation');
+ if(!picker||!mapNode)return;
+ let activeInput=null,map=null,marker=null,pendingPoint=null,searchTimer=null,searchController=null;
+ const cache=new Map();
+ const defaultPoint={lat:-6.2,lng:106.816666};
+ const safe=(v)=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ function setStatus(message){if(statusNode)statusNode.textContent=message;}
+ function fieldOf(input){return input?.closest('.jos-address-field')||input?.parentElement;}
+ function hideSuggestions(input){
+  const box=fieldOf(input)?.querySelector('.jos-address-suggestions');
+  if(box){box.hidden=true;box.innerHTML='';}
+ }
+ function ensureSuggestionBox(input){
+  const field=fieldOf(input);if(!field)return null;
+  let box=field.querySelector('.jos-address-suggestions');
+  if(!box){box=document.createElement('div');box.className='jos-address-suggestions';box.hidden=true;field.appendChild(box);}
+  return box;
+ }
+ function formatFeature(feature){
+  const p=feature?.properties||{};
+  return [p.name,p.housenumber,p.street,p.suburb,p.district,p.city,p.county,p.state,p.country]
+   .filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');
+ }
+ async function searchAddress(query,signal){
+  const url='https://photon.komoot.io/api/?limit=7&lang=id&q='+encodeURIComponent(query+', Indonesia');
+  const response=await fetch(url,{signal,headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Layanan rekomendasi alamat sedang tidak tersedia.');
+  const data=await response.json();
+  return (data.features||[]).filter(x=>x.geometry?.coordinates?.length>=2);
+ }
+ function chooseFeature(input,feature){
+  const coords=feature.geometry.coordinates;
+  const point={lat:Number(coords[1]),lng:Number(coords[0])};
+  const label=formatFeature(feature)||input.value.trim();
+  input.value=label;
+  input.dataset.lat=String(point.lat);input.dataset.lng=String(point.lng);
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  hideSuggestions(input);
+  if(activeInput===input&&map)moveMapTo(point,true);
+ }
+ document.addEventListener('input',function(event){
+  const input=event.target;
+  if(!(input instanceof HTMLInputElement)||!input.matches('#pickupAddress,#deliveryAddress,#movingFromAddress,#movingToAddress,#serviceAddress,[data-jos-address-input]'))return;
+  const query=input.value.trim();
+  delete input.dataset.lat;delete input.dataset.lng;
+  const box=ensureSuggestionBox(input);
+  if(!box)return;
+  clearTimeout(searchTimer);
+  if(searchController)searchController.abort();
+  if(query.length<3){box.hidden=true;box.innerHTML='';return;}
+  box.hidden=false;box.innerHTML='<div class="jos-address-suggestion">Mencari rekomendasi alamat…</div>';
+  searchTimer=setTimeout(async()=>{
+   searchController=new AbortController();
+   try{
+    const rows=await searchAddress(query,searchController.signal);
+    if(input.value.trim()!==query)return;
+    if(!rows.length){box.innerHTML='<div class="jos-address-suggestion">Alamat belum ditemukan. Tambahkan nama jalan, kelurahan, atau kota.</div>';return;}
+    box.innerHTML='';
+    rows.forEach(feature=>{
+     const label=formatFeature(feature);
+     const button=document.createElement('button');
+     button.type='button';button.className='jos-address-suggestion';
+     button.innerHTML=safe(label)+'<small>Pilih alamat ini</small>';
+     button.addEventListener('click',()=>chooseFeature(input,feature));
+     box.appendChild(button);
+    });
+   }catch(error){
+    if(error.name!=='AbortError'){box.innerHTML='<div class="jos-address-suggestion">Rekomendasi belum dapat dimuat. Periksa koneksi internet.</div>';console.warn('Autocomplete alamat JOS:',error);}
+   }
+  },350);
+ });
+ document.addEventListener('focusin',function(event){
+  const input=event.target;
+  if(input instanceof HTMLInputElement&&input.matches('#pickupAddress,#deliveryAddress,#movingFromAddress,#movingToAddress,#serviceAddress,[data-jos-address-input]')&&input.value.trim().length>=3){
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+ });
+ document.addEventListener('click',function(event){
+  if(!event.target.closest('.jos-address-field'))document.querySelectorAll('.jos-address-suggestions').forEach(box=>{box.hidden=true;});
+ });
+ async function geocode(text){
+  const key=String(text||'').trim();if(!key)return null;
+  if(cache.has(key))return cache.get(key);
+  const rows=await searchAddress(key);
+  const coords=rows[0]?.geometry?.coordinates;
+  if(!coords)return null;
+  const point={lat:Number(coords[1]),lng:Number(coords[0])};
+  cache.set(key,point);return point;
+ }
+ async function reverseGeocode(point){
+  try{
+   const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(point.lat)+'&lon='+encodeURIComponent(point.lng)+'&zoom=18&addressdetails=1';
+   const response=await fetch(url,{headers:{Accept:'application/json'}});
+   if(response.ok){const data=await response.json();if(data.display_name)return data.display_name;}
+  }catch(error){console.warn('Reverse geocoding JOS:',error);}
+  return 'Titik peta '+point.lat.toFixed(6)+', '+point.lng.toFixed(6);
+ }
+ function ensureMap(){
+  if(typeof L==='undefined')throw new Error('Peta belum termuat. Muat ulang halaman dan coba lagi.');
+  if(!map){
+   map=L.map(mapNode,{zoomControl:true}).setView([defaultPoint.lat,defaultPoint.lng],12);
+   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+   map.on('click',event=>moveMapTo({lat:event.latlng.lat,lng:event.latlng.lng},true));
+  }
+ }
+ function moveMapTo(point,changed){
+  pendingPoint={lat:Number(point.lat),lng:Number(point.lng)};
+  if(!marker)marker=L.marker([pendingPoint.lat,pendingPoint.lng],{draggable:true}).addTo(map);
+  else marker.setLatLng([pendingPoint.lat,pendingPoint.lng]);
+  marker.off('dragend').on('dragend',event=>{
+   const p=event.target.getLatLng();pendingPoint={lat:p.lat,lng:p.lng};saveButton.hidden=false;setStatus('Pin dipindahkan. Tekan “Gunakan titik ini” untuk menyimpan alamat.');
+  });
+  map.setView([pendingPoint.lat,pendingPoint.lng],16);
+  saveButton.hidden=!changed;
+  setStatus(changed?'Titik dipilih. Tekan “Gunakan titik ini” untuk menyimpan alamat.':'Geser pin atau sentuh peta untuk memilih titik.');
+ }
+ document.addEventListener('click',async function(event){
+  const button=event.target.closest('.jos-pick-address');
+  if(!button)return;
+  event.preventDefault();
+  const targetId=button.dataset.addressTarget;
+  activeInput=targetId?document.getElementById(targetId):button.parentElement?.querySelector('input');
+  if(!activeInput){setStatus('Kolom alamat tidak ditemukan.');return;}
+  document.querySelectorAll('.jos-address-suggestions').forEach(box=>box.hidden=true);
+  picker.hidden=false;
+  saveButton.hidden=true;
+  setStatus('Menyiapkan peta…');
+  try{
+   ensureMap();
+   const point=(activeInput.dataset.lat&&activeInput.dataset.lng)
+    ?{lat:Number(activeInput.dataset.lat),lng:Number(activeInput.dataset.lng)}
+    :await geocode(activeInput.value)||defaultPoint;
+   moveMapTo(point,false);
+   setTimeout(()=>map.invalidateSize(true),180);
+  }catch(error){setStatus(error.message||'Peta gagal dibuka.');console.error('Peta alamat JOS:',error);}
+ });
+ closeButton?.addEventListener('click',()=>{picker.hidden=true;});
+ saveButton?.addEventListener('click',async()=>{
+  if(!activeInput||!pendingPoint)return;
+  saveButton.disabled=true;setStatus('Mengambil nama alamat…');
+  try{
+   const label=await reverseGeocode(pendingPoint);
+   activeInput.value=label;
+   activeInput.dataset.lat=String(pendingPoint.lat);activeInput.dataset.lng=String(pendingPoint.lng);
+   activeInput.dispatchEvent(new Event('input',{bubbles:true}));
+   activeInput.dispatchEvent(new Event('change',{bubbles:true}));
+   picker.hidden=true;
+  }finally{saveButton.disabled=false;}
+ });
+ locationButton?.addEventListener('click',()=>{
+  if(!navigator.geolocation){setStatus('Perangkat tidak mendukung GPS.');return;}
+  setStatus('Mengambil lokasi perangkat…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+   try{ensureMap();moveMapTo({lat:pos.coords.latitude,lng:pos.coords.longitude},true);}
+   catch(error){setStatus(error.message);}
+  },error=>setStatus(error.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi browser.':'Lokasi perangkat tidak berhasil ditemukan.'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+ });
+ window.josGeocodePickupAddress=async function(inputOrText){
+  const textValue=typeof inputOrText==='string'?inputOrText:inputOrText?.value;
+  const el=typeof inputOrText==='string'?null:inputOrText;
+  if(el?.dataset?.lat&&el?.dataset?.lng)return {lat:Number(el.dataset.lat),lon:Number(el.dataset.lng)};
+  const point=await geocode(textValue);
+  if(!point)throw new Error('Alamat tidak ditemukan. Pilih alamat dari rekomendasi atau tentukan titik di peta.');
+  if(el){el.dataset.lat=String(point.lat);el.dataset.lng=String(point.lng);}
+  return {lat:point.lat,lon:point.lng};
+ };
+})();
+</script>
+
 </body>
 
 
