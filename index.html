@@ -3707,7 +3707,7 @@ async function josCustomerStartLiveGps(orderId,address){
  const addresses=josGpsSplitAddresses(address);
  const orderCard=panel.closest('.order-track-card');
  const orderText=orderCard?.innerText||'';
- const statusMatch=orderText.match(/Status database:\\s*([^\\n]+)/i)||orderText.match(/Status:\\s*([^\\n]+)/i);
+ const statusMatch=orderText.match(/Status database:\s*([^\n]+)/i)||orderText.match(/Status:\s*([^\n]+)/i);
  const state={map,panel,markers:new Map(),routeToPickup:null,routeToDestination:null,routeActive:null,hasCentered:false,address:String(address||''),pickup:null,destination:null,routePending:false,orderStatus:statusMatch?.[1]?.trim()||''};
  josCustomerGpsMaps.set(id,state);
  setTimeout(()=>map.invalidateSize(),250);
