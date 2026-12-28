@@ -1277,7 +1277,7 @@ function updateOrderEstimate(option){
   if(summary)summary.textContent='Tarif '+rupiah(route.fare)+' per mitra × '+qty+' mitra = '+rupiah(pricing.total);
  }
 }
-document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
+document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyMovingMitraRule(detail);josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
 document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');});
 ['movingPacking','grassMachine'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>updateOrderEstimate(document.getElementById('serviceDetail')?.value||'')));
 
