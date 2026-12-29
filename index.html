@@ -3402,17 +3402,38 @@ document.getElementById('overlay')?.addEventListener('click',function(event){
 });
 </script>
 <!-- JOS PWA: daftarkan service worker agar aplikasi dapat dipasang di Android -->
-<script>
+<script id="jos-pwa-fresh-version-20261229">
 (function () {
   if (!('serviceWorker' in navigator)) return;
+
+  // Versi URL baru memaksa browser memeriksa worker terbaru, bukan memakai
+  // registrasi lama yang mungkin masih mengendalikan halaman harga.
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./service-worker.js', { scope: './', updateViaCache: 'none' })
-      .then(function (registration) {
-        console.info('JOS PWA aktif:', registration.scope);
-      })
-      .catch(function (error) {
-        console.error('JOS PWA gagal mendaftar:', error);
-      });
+    navigator.serviceWorker.register('./service-worker.js?v=20261229-fresh-prices', {
+      scope: './',
+      updateViaCache: 'none'
+    }).then(async function (registration) {
+      try { await registration.update(); } catch (_) {}
+
+      // Jika worker baru mengambil alih halaman yang masih memakai worker lama,
+      // muat ulang satu kali agar harga terbaru langsung tampil saat pembukaan.
+      if (!window.__josFreshWorkerReloadBound) {
+        window.__josFreshWorkerReloadBound = true;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          try {
+            if (sessionStorage.getItem('jos_fresh_worker_reload_20261229') === '1') return;
+            sessionStorage.setItem('jos_fresh_worker_reload_20261229', '1');
+            window.location.reload();
+          } catch (_) {
+            window.location.reload();
+          }
+        }, { once: true });
+      }
+
+      console.info('JOS PWA aktif:', registration.scope);
+    }).catch(function (error) {
+      console.error('JOS PWA gagal mendaftar:', error);
+    });
   });
 })();
 </script>
