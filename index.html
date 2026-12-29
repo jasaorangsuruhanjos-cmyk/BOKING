@@ -797,6 +797,53 @@ body.jos-order-open .bottom{display:none!important}
 .portal-card label.jos-terms-consent span{display:block;flex:1 1 auto;min-width:0;text-align:left;line-height:1.55;}
 .portal-card #josCustomerTermsSignup,.portal-card #josMitraTermsSignup{width:100%;}
 </style>
+
+<meta name="jos-build-version" content="20261229-3">
+<script id="jos-return-freshness-check-20261229">
+(function(){
+  var VERSION='20261229-3';
+  var hiddenAt=0;
+  var checking=false;
+
+  function reloadOnce(){
+    try{
+      if(sessionStorage.getItem('jos_reload_for_fresh_prices_'+VERSION)==='1')return;
+      sessionStorage.setItem('jos_reload_for_fresh_prices_'+VERSION,'1');
+    }catch(_){}
+    location.reload();
+  }
+
+  async function verifyLatestDocument(){
+    if(checking)return;
+    checking=true;
+    try{
+      var url=new URL('./',location.href);
+      url.searchParams.set('jos_version_probe',VERSION+'-'+Date.now());
+      var response=await fetch(url.href,{cache:'no-store',credentials:'same-origin'});
+      if(!response.ok)return;
+      var html=await response.text();
+      var match=html.match(/<meta\\s+name=["']jos-build-version["']\\s+content=["']([^"']+)["']/i);
+      if(match&&match[1]!==VERSION)reloadOnce();
+    }catch(_){}
+    finally{checking=false;}
+  }
+
+  window.addEventListener('pageshow',function(event){
+    if(event.persisted)reloadOnce();
+  });
+
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){
+      hiddenAt=Date.now();
+      return;
+    }
+    if(document.visibilityState==='visible'&&hiddenAt){
+      hiddenAt=0;
+      verifyLatestDocument();
+    }
+  });
+})();
+</script>
 </head>
 <body>
 
