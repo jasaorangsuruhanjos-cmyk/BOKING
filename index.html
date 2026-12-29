@@ -822,7 +822,7 @@ body.jos-order-open .bottom{display:none!important}
       var response=await fetch(url.href,{cache:'no-store',credentials:'same-origin'});
       if(!response.ok)return;
       var html=await response.text();
-      var match=html.match(/<meta\\s+name=["']jos-build-version["']\\s+content=["']([^"']+)["']/i);
+      var match=html.match(/<meta\s+name=["']jos-build-version["']\s+content=["']([^"']+)["']/i);
       if(match&&match[1]!==VERSION)reloadOnce();
     }catch(_){}
     finally{checking=false;}
