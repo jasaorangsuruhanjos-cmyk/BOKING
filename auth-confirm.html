@@ -33,7 +33,7 @@
  const allowedNext=url=>{
    if(url.protocol!=='https:')return false;
    if(url.hostname==='jasaorangsuruhan.my.id'||url.hostname.endsWith('.jasaorangsuruhan.my.id'))return true;
-   if(url.hostname==='jasaorangsuruhanjos-cmyk.github.io'&&(/^\/BOKING(?:-STAGING)?(?:\/|$)/.test(url.pathname)))return true;
+   if(url.hostname==='jasaorangsuruhanjos-cmyk.github.io'&&(/^\/BOKING(?:-STAGING)?(?:\/|$)/.test(url.pathname)||(/^\/MITRA-STAGING\/driver-jos(?:\/|$)/.test(url.pathname))))return true;
    return false;
  };
  let nextUrl;
