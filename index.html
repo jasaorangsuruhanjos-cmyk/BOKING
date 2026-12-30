@@ -3150,6 +3150,33 @@ async function josSubmitPaymentProof(orderId,inputId,button){
   if(button){button.disabled=false;button.textContent='Kirim bukti pembayaran';}
  }
 }
+async function josCustomerRespondAdminOffer(offerId,decision,button){
+ const isAccept=decision==='accept';
+ const message=isAccept
+  ?'Terima penawaran Admin JOS? Pesanan lama akan dibatalkan dan diganti dengan pesanan baru sesuai layanan, jadwal, jumlah mitra, dan tarif yang ditawarkan.'
+  :'Batalkan pesanan ini? Status pesanan akan langsung menjadi Dibatalkan.';
+ if(!confirm(message))return;
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='Memproses...';}
+ try{
+  const {data,error}=await josDb.rpc('jos_customer_respond_order_admin_offer',{
+   p_offer_id:String(offerId),p_decision:decision
+  });
+  if(error)throw error;
+  if(data&&data.ok===false)throw Error(data.message||'Pilihan belum dapat diproses.');
+  if(data?.status==='accepted'){
+   alert('Penawaran diterima. Pesanan baru '+(data.new_order_code||'')+' berhasil dibuat. Pesanan lama sudah dibatalkan dan diganti.');
+  }else if(data?.status==='cancelled'){
+   alert('Pesanan berhasil dibatalkan sesuai pilihan Anda.');
+  }else{
+   throw Error('Status jawaban tidak dikenali.');
+  }
+  await josLoadCustomerOrders();
+ }catch(e){
+  alert('Belum berhasil memproses pilihan: '+(e.message||e));
+  if(button){button.disabled=false;button.textContent=oldText||'Coba lagi';}
+ }
+}
 async function josLoadCustomerOrders(){
  const box=josEl('josCustomerOrdersList');if(!box)return;
  josRenderCustomerHistoryDates();
@@ -3170,6 +3197,12 @@ async function josLoadCustomerOrders(){
  const safe=v=>String(v??'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  // Baca status pembayaran terbaru untuk pesanan pada tanggal terpilih.
  const orderIds=selectedOrders.map(o=>o.id);
+ const adminOfferByOrder=new Map();
+ if(orderIds.length){
+  const {data:offers,error:offerError}=await josDb.rpc('jos_customer_list_order_admin_offers',{p_order_ids:orderIds});
+  if(offerError)console.warn('Penawaran perubahan pesanan belum dapat dimuat:',offerError.message);
+  else for(const offer of (offers||[]))adminOfferByOrder.set(String(offer.order_id),offer);
+ }
  const paymentByOrder=new Map();
  if(orderIds.length){
   const {data:payments,error:payError}=await josDb.from('jos_order_payments')
@@ -3282,7 +3315,25 @@ async function josLoadCustomerOrders(){
   const existingRating=ratingByOrder.get(String(o.id));
   const ratingHtml=josBuildOrderRatingHtml(o,existingRating,isDone,hasMitra,safe);
   const detailContent=`<small style="display:block;line-height:1.7;color:#617789;margin-top:10px">Nama pemesan: ${safe(o.nama_pelanggan)}<br>WhatsApp: ${safe(o.whatsapp_pelanggan)}<br>Alamat: ${safe(o.alamat)}<br>Detail: ${safe(o.deskripsi)}<br>Total tagihan: ${safe(rupiah(payment?.total_tagihan??o.harga_jasa??0))}<br>Status pembayaran: ${safe(payment?.status_pembayaran||o.payment_status||'Menunggu pembayaran')}<br>Status database: ${safe(o.status||'Diterima')}<br>Dibuat: ${o.dibuat_pada?new Date(o.dibuat_pada).toLocaleString('id-ID'):'-'}</small>${reportStatusHtml}${liveGpsPanel}${timeline}${customerConfirmHtml}`;
-  return isDone?`<article class="order-track-card customer-done-card"><div>${summary}${reportButton}${ratingHtml}</div><details><summary>Lihat rincian pesanan</summary><div class="customer-done-details">${detailContent}</div></details></article>`:`<article class="order-track-card">${summary}${reportButton}${detailContent}</article>`;
+  const adminOffer=adminOfferByOrder.get(String(o.id));
+  const adminOfferHtml=adminOffer&&!cancelled&&!isDone?`<section class="jos-admin-order-offer" style="margin:12px 0;padding:13px;border:1px solid #9ac8e8;border-radius:13px;background:#f1f8ff;color:#17476d">
+   <b style="display:block;font-size:14px;margin-bottom:6px">📩 Penawaran penyesuaian dari Admin JOS</b>
+   <p style="font-size:12px;line-height:1.5;margin:5px 0 9px">Alasan: ${safe(adminOffer.reason)}</p>
+   <div style="font-size:12px;line-height:1.7">
+    <b>Layanan:</b> ${safe(adminOffer.offered_service_name)}<br>
+    <b>Detail:</b> ${safe(adminOffer.offered_service_detail||'-')}<br>
+    <b>Jadwal baru:</b> ${safe(adminOffer.offered_date)} pukul ${safe(String(adminOffer.offered_time||'').slice(0,5))} WIB<br>
+    <b>Jumlah mitra:</b> ${safe(adminOffer.offered_mitra_count)} orang<br>
+    <b>Tarif:</b> ${safe(rupiah(adminOffer.offered_fee_per_mitra))} / mitra<br>
+    <b>Total pelanggan:</b> ${safe(rupiah(Number(adminOffer.offered_fee_per_mitra)*Number(adminOffer.offered_mitra_count)))}
+   </div>
+   <p style="font-size:11px;line-height:1.45;margin:9px 0">Jika diterima, pesanan lama akan dibatalkan otomatis dan diganti dengan pesanan baru sesuai penawaran ini. Jika ditolak, pesanan akan langsung dibatalkan.</p>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <button type="button" onclick="josCustomerRespondAdminOffer('${safe(adminOffer.id)}','accept',this)" style="border:0;border-radius:10px;padding:11px 8px;background:#11834b;color:#fff;font-weight:850">Terima Penawaran</button>
+    <button type="button" onclick="josCustomerRespondAdminOffer('${safe(adminOffer.id)}','cancel',this)" style="border:1px solid #d9a6a6;border-radius:10px;padding:11px 8px;background:#fff;color:#a12626;font-weight:850">Batalkan Pesanan</button>
+   </div>
+  </section>`:'';
+  return isDone?`<article class="order-track-card customer-done-card"><div>${summary}${reportButton}${ratingHtml}</div><details><summary>Lihat rincian pesanan</summary><div class="customer-done-details">${detailContent}</div></details></article>`:`<article class="order-track-card">${summary}${adminOfferHtml}${reportButton}${detailContent}</article>`;
  }).join('')||'<p>Belum ada pesanan pada tanggal ini.</p>';
 }
 
