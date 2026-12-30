@@ -3342,7 +3342,7 @@ async function josAdminLoad(kind){
   try{
     if(kind==='orders'){
       const {data,error}=await josAdminDb.from('orders').select('*').order('dibuat_pada',{ascending:false}).limit(100);if(error)throw error;
-      box.innerHTML=(data||[]).map(o=>`<div class="portal-item"><strong>${o.kode_order||''} • ${o.nama_layanan||''}</strong><small>${o.nama_pelanggan||''} • ${o.whatsapp_pelanggan||''}<br>${o.alamat||''}<br>Status: ${o.status||''}</small><button onclick="josAdminSetOrder('${o.id}','Menunggu konfirmasi')">Menunggu konfirmasi</button><button onclick="josAdminSetOrder('${o.id}','Mencari mitra untuk di tugaskan')">Cari mitra</button><button onclick="josAdminSetOrder('${o.id}','Tersedia')">Tampilkan ke mitra</button><button onclick="josAdminSetOrder('${o.id}','Konfirmasi payment')">Konfirmasi payment</button><button onclick="josAdminSetOrder('${o.id}','Mitra ditugaskan')">Mitra ditugaskan</button><button onclick="josAdminSetOrder('${o.id}','Pengerjaan berlangsung')">Pengerjaan berlangsung</button><button onclick="josAdminSetOrder('${o.id}','Selesai')">Selesai</button><button class="reject" onclick="josAdminSetOrder('${o.id}','Dibatalkan')">Batalkan</button></div>`).join('')||'<p>Belum ada pesanan.</p>';
+      box.innerHTML=(data||[]).map(o=>`<div class="portal-item"><strong>${o.kode_order||''} • ${o.nama_layanan||''}</strong><small>${o.nama_pelanggan||''} • ${o.whatsapp_pelanggan||''}<br>${o.alamat||''}<br>Status: ${o.status||''}</small><button onclick="josAdminSetOrder('${o.id}','Menunggu konfirmasi')">Menunggu konfirmasi</button><button onclick="josAdminSetOrder('${o.id}','Mencari mitra untuk di tugaskan')">Cari mitra</button><button onclick="josAdminSetOrder('${o.id}','Tersedia')">Tampilkan ke mitra</button><button onclick="josAdminSetOrder('${o.id}','Konfirmasi payment')">Konfirmasi payment</button><button onclick="josAdminSetOrder('${o.id}','Mitra ditugaskan')">Mitra ditugaskan</button><button onclick="josAdminSetOrder('${o.id}','Pengerjaan berlangsung')">Pengerjaan berlangsung</button><button onclick="josAdminSetOrder('${o.id}','Selesai')">Selesai</button><button onclick="josAdminOfferOrder('${o.id}')">Tawarkan reschedule / layanan lain</button><button class="reject" onclick="josAdminSetOrder('${o.id}','Dibatalkan')">Batalkan</button></div>`).join('')||'<p>Belum ada pesanan.</p>';
     }else if(kind==='ratings'){
       const {data:ratingRows,error:ratingError}=await josAdminDb.from('order_ratings')
         .select('id,order_id,rating,review,created_at,customer_id')
@@ -3437,7 +3437,50 @@ async function josAdminUpdateMitraReport(id,status){
   await josAdminLoad('reports');
  }catch(e){alert('Status laporan belum berhasil diperbarui: '+(e.message||'Periksa akses admin.'));}
 }
-async function josAdminSetOrder(id,status){const {error}=await josAdminDb.rpc('jos_admin_set_order_status',{p_order_id:String(id),p_status:status});if(error)alert(error.message);else josAdminLoad('orders');}
+async function josAdminSetOrder(id,status){
+ let reason='';
+ if(status==='Dibatalkan'){
+  const choices=[
+   'Mitra tidak tersedia.',
+   'Pelanggan meminta pembatalan.',
+   'Pelanggan tidak dapat dihubungi.',
+   'Jadwal atau waktu pengerjaan tidak sesuai.',
+   'Alamat tidak valid atau di luar area layanan.',
+   'Kendala operasional JOS.',
+   'Layanan yang dipilih tidak sesuai dengan kondisi di lapangan.',
+   'Waktu order terlalu mepet dengan waktu pengerjaan sehingga tidak ada jeda untuk memproses pesanan dan mencarikan mitra yang sesuai.',
+   'Alasan lainnya.'
+  ];
+  const answer=prompt('PILIH ALASAN PEMBATALAN (wajib)\\n\\n'+choices.map((v,i)=>(i+1)+'. '+v).join('\\n')+'\\n\\nKetik nomor alasan:','1');
+  if(answer===null)return;const n=Number(answer);
+  if(!Number.isInteger(n)||n<1||n>choices.length){alert('Nomor alasan tidak valid.');return;}
+  reason=choices[n-1];
+  if(n===9){const note=prompt('Tuliskan alasan lainnya:');if(note===null)return;if(!note.trim()){alert('Alasan wajib diisi.');return;}reason='Alasan lainnya: '+note.trim();}
+  if(!confirm('Batalkan pesanan dengan alasan berikut?\\n'+reason))return;
+  const {error:reasonError}=await josAdminDb.from('orders').update({cancellation_reason:reason}).eq('id',String(id));
+  if(reasonError){alert(reasonError.message);return;}
+ }else if(!confirm('Ubah status pesanan menjadi '+status+'?'))return;
+ const {error}=await josAdminDb.rpc('jos_admin_set_order_status',{p_order_id:String(id),p_status:status});
+ if(error)alert(error.message);else josAdminLoad('orders');
+}
+async function josAdminOfferOrder(id){
+ const reason=prompt('Alasan penawaran perubahan:','Layanan yang dipilih tidak sesuai dengan kondisi di lapangan.');
+ if(reason===null||!reason.trim())return;
+ const service=prompt('Layanan pengganti:','');
+ if(service===null||!service.trim())return;
+ const detail=prompt('Detail layanan baru:','');
+ if(detail===null)return;
+ const date=prompt('Tanggal baru (YYYY-MM-DD):','');
+ if(date===null||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date.trim())){alert('Tanggal harus YYYY-MM-DD.');return;}
+ const time=prompt('Jam baru (HH:MM):','');
+ if(time===null||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time.trim())){alert('Jam harus HH:MM.');return;}
+ const count=Number(prompt('Jumlah mitra:','1'));if(!Number.isInteger(count)||count<1||count>10)return;
+ const fee=Number(String(prompt('Tarif per mitra (angka rupiah):','')||'').replace(/[^0-9]/g,''));
+ if(!Number.isFinite(fee)||fee<=0)return;
+ const {data,error}=await josAdminDb.rpc('jos_admin_create_order_offer',{p_order_id:String(id),p_reason:reason.trim(),p_service_name:service.trim(),p_service_detail:detail.trim(),p_date:date.trim(),p_time:time.trim()+':00',p_mitra_count:count,p_fee_per_mitra:fee});
+ if(error){alert(error.message);return;}
+ alert('Penawaran perubahan sudah dikirim ke pelanggan.');josAdminLoad('orders');
+}
 async function josAdminSetMitra(id,status){const {error}=await josAdminDb.from('jos_mitra_profiles').update({status_akun:status}).eq('id',id);if(error)alert(error.message);else josAdminLoad('mitra');}
 josDb.auth.onAuthStateChange((event,session)=>{
   // Callback OAuth menangani sesi dan profil sendiri; hindari refresh paralel
