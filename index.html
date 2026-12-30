@@ -3556,14 +3556,14 @@ document.getElementById('overlay')?.addEventListener('click',function(event){
       window.__josFreshWorkerReloadBound = true;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         try {
-          if (sessionStorage.getItem('jos_fresh_worker_reload_20261229') === '1') return;
-          sessionStorage.setItem('jos_fresh_worker_reload_20261229', '1');
+          if (sessionStorage.getItem('jos_fresh_worker_reload_20261230') === '1') return;
+          sessionStorage.setItem('jos_fresh_worker_reload_20261230', '1');
         } catch (_) {}
         window.location.reload();
       }, { once: true });
     }
 
-    navigator.serviceWorker.register('./service-worker.js?v=20261229-fresh-prices', {
+    navigator.serviceWorker.register('./service-worker.js?v=20261230-order-offers', {
       scope: './',
       updateViaCache: 'none'
     }).then(async function (registration) {
