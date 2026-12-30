@@ -22,7 +22,7 @@ HTML_FILE = ROOT / "index.html"
 CSV_FILE = ROOT / "meta-catalog.csv"
 SITE = "https://jasaorangsuruhan.my.id/"
 BRAND = "JOS — Jasa Orang Suruhan"
-ADMIN_RATE = 0.20
+ADMIN_RATE = 0.0
 
 
 def decode(value: str) -> str:
@@ -99,11 +99,11 @@ def extract_services(source: str) -> list[dict[str, str]]:
         service_options = options_by_service.get(name, [])
         dynamic_customer_price = False
         if name == "Pindahan & Angkut Barang":
-            base_prices = [moving_starting_price(today), 150_000, 200_000, 200_000, 250_000]
+            base_prices = [moving_starting_price(today), 170_000, 200_000, 200_000, 200_000]
             option_text = [
                 f"Pindah kosan — Rp{moving_starting_price(today):,}".replace(",", "."),
-                "Pindah rumah kecil — Rp150.000; sedang/besar mulai Rp200.000",
-                "Pindahan kantor kecil/sedang mulai Rp200.000; besar Rp250.000",
+                "Pindah rumah kecil — Rp170.000; sedang Rp200.000 per mitra (minimal 2); besar Rp200.000 per mitra (minimal 4)",
+                "Pindahan kantor kecil Rp170.000; sedang Rp200.000 per mitra (minimal 2); besar Rp200.000 per mitra (minimal 4)",
             ]
         elif name == "Jasa Belanja":
             # Dynamic customer total: Rp50k service fee + delivery fare.
@@ -128,7 +128,7 @@ def extract_services(source: str) -> list[dict[str, str]]:
             raise RuntimeError(f"Tarif awal tidak ditemukan untuk layanan: {name}")
 
         base = min(base_prices)
-        customer_price = base if dynamic_customer_price else int(round(base * (1 + ADMIN_RATE)))
+        customer_price = base
         unavailable = bool(re.search(r"belum dapat dipesan|sedang dalam proses pencarian mitra", description + " " + detail, re.I))
         availability = "out of stock" if unavailable else "in stock"
 
@@ -137,7 +137,7 @@ def extract_services(source: str) -> list[dict[str, str]]:
         full_description = (
             f"{description} {choices} "
             f"Tarif pelanggan mulai {rupiah(customer_price)}/layanan "
-            f"(sudah termasuk admin JOS 20%); harga akhir mengikuti pilihan, "
+            f"(Admin JOS 10% dipotong internal dari fee mitra, tidak ditambahkan ke tagihan pelanggan); harga akhir mengikuti pilihan, "
             f"jumlah mitra, volume, jarak, dan kondisi pekerjaan. "
             f"Area layanan JOS: Jabodetabek."
         )[:5000]
