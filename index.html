@@ -3451,12 +3451,12 @@ async function josAdminSetOrder(id,status){
    'Waktu order terlalu mepet dengan waktu pengerjaan sehingga tidak ada jeda untuk memproses pesanan dan mencarikan mitra yang sesuai.',
    'Alasan lainnya.'
   ];
-  const answer=prompt('PILIH ALASAN PEMBATALAN (wajib)\\n\\n'+choices.map((v,i)=>(i+1)+'. '+v).join('\\n')+'\\n\\nKetik nomor alasan:','1');
+  const answer=prompt('PILIH ALASAN PEMBATALAN (wajib)\n\n'+choices.map((v,i)=>(i+1)+'. '+v).join('\n')+'\n\nKetik nomor alasan:','1');
   if(answer===null)return;const n=Number(answer);
   if(!Number.isInteger(n)||n<1||n>choices.length){alert('Nomor alasan tidak valid.');return;}
   reason=choices[n-1];
   if(n===9){const note=prompt('Tuliskan alasan lainnya:');if(note===null)return;if(!note.trim()){alert('Alasan wajib diisi.');return;}reason='Alasan lainnya: '+note.trim();}
-  if(!confirm('Batalkan pesanan dengan alasan berikut?\\n'+reason))return;
+  if(!confirm('Batalkan pesanan dengan alasan berikut?\n'+reason))return;
   const {error:reasonError}=await josAdminDb.from('orders').update({cancellation_reason:reason}).eq('id',String(id));
   if(reasonError){alert(reasonError.message);return;}
  }else if(!confirm('Ubah status pesanan menjadi '+status+'?'))return;
@@ -3471,9 +3471,9 @@ async function josAdminOfferOrder(id){
  const detail=prompt('Detail layanan baru:','');
  if(detail===null)return;
  const date=prompt('Tanggal baru (YYYY-MM-DD):','');
- if(date===null||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date.trim())){alert('Tanggal harus YYYY-MM-DD.');return;}
+ if(date===null||!/^\d{4}-\d{2}-\d{2}$/.test(date.trim())){alert('Tanggal harus YYYY-MM-DD.');return;}
  const time=prompt('Jam baru (HH:MM):','');
- if(time===null||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time.trim())){alert('Jam harus HH:MM.');return;}
+ if(time===null||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())){alert('Jam harus HH:MM.');return;}
  const count=Number(prompt('Jumlah mitra:','1'));if(!Number.isInteger(count)||count<1||count>10)return;
  const fee=Number(String(prompt('Tarif per mitra (angka rupiah):','')||'').replace(/[^0-9]/g,''));
  if(!Number.isFinite(fee)||fee<=0)return;
