@@ -1239,7 +1239,7 @@ function josGetOrderPricing(option, mitraCount){
  const driverDays=serviceName==='Jasa Supir'&&/keluar kota/i.test(option);
  const installPoints=serviceName==='Instalasi Listrik'&&/Pemasangan instalasi baru/i.test(option);
  const qtyBased=perMitra||perAcUnit||driverDays||installPoints;
- let subtotal=price*(qtyBased?qty:1),mitraFee=perMitra?price:null;
+ let subtotal=price*(qtyBased?qty:1),mitraFee=perMitra?price:null,vehicleFee=0;
  let breakdown=rupiah(price)+(perMitra?' × '+qty+' mitra':perAcUnit?' × '+qty+' unit':driverDays?' × '+qty+' hari':installPoints?' × '+qty+' titik':' (tarif pilihan)'),notes=[];
  if(/mulai\s+Rp/i.test(option)||/konfirmasi admin|harga setelah pemeriksaan/i.test(option))return null;
  if(installPoints){subtotal=qty*80000;breakdown=qty+' titik × Rp80.000';}
@@ -1247,9 +1247,10 @@ function josGetOrderPricing(option, mitraCount){
  if(serviceName==='Pindahan & Angkut Barang'){
   const select=document.getElementById('movingVehicle'),vehicle=select?.value?josMovingTransportLastCalc?.fare:0;
   if(select?.value&&!josMovingTransportLastCalc)return null;
+  vehicleFee=Math.max(0,Math.round(Number(vehicle)||0));
   const packing=document.getElementById('movingPacking')?.checked?75000*qty:0;
-  subtotal+=vehicle+packing;if(perMitra&&packing)mitraFee+=75000;
-  if(vehicle)breakdown+=' + kendaraan '+rupiah(vehicle)+' / 1 trip ('+josMovingTransportLastCalc.distanceKm.toFixed(1)+' km)';
+  subtotal+=vehicleFee+packing;if(perMitra&&packing)mitraFee+=75000;
+  if(vehicleFee)breakdown+=' + kendaraan '+rupiah(vehicleFee)+' / 1 trip ('+josMovingTransportLastCalc.distanceKm.toFixed(1)+' km)';
   if(packing)breakdown+=' + packing '+rupiah(packing)+' ('+rupiah(75000)+' × '+qty+' mitra)';
  }
  if(serviceName==='Potong Rumput'){const machine=document.getElementById('grassMachine')?.checked?75000:0;if(machine){subtotal+=machine;breakdown+=' + sewa mesin '+rupiah(machine)+' (opsional)';}}
@@ -1259,7 +1260,7 @@ function josGetOrderPricing(option, mitraCount){
  const admin=Math.round(grossMitraFee*.10);
  const netMitraFee=Math.max(0,grossMitraFee-admin);
  const displayedMitraFee=perMitra?Math.max(0,Math.round((mitraFee||0)*.90)):netMitraFee;
- return {subtotal,admin,total:subtotal,breakdown,notes,unitQty:qty,mitraFee:displayedMitraFee,grossMitraFee};
+ return {subtotal,admin,total:subtotal,breakdown,notes,unitQty:qty,mitraFee:displayedMitraFee,grossMitraFee,vehicleFee};
 }
 let josMovingTransportLastCalc=null;
 let josMovingTransportBusy=false;
@@ -1700,6 +1701,7 @@ async function sendOrder(){
    whatsapp_pelanggan:phone.replace(/\s+/g,''),alamat:address,
    nama_layanan:selectedService?.dataset?.name||'Layanan khusus',
    deskripsi:orderDescription,harga_jasa:finalEstimate,
+   vehicle_fee:orderPricing?.vehicleFee??0,
    upah_mitra:orderPricing?.mitraFee??null,
    jumlah_mitra_dibutuhkan:mitraCount,
    required_mitra_count:mitraCount,
@@ -1716,6 +1718,22 @@ async function sendOrder(){
    if(!savedOrder?.id)throw new Error('Database tidak mengembalikan ID pesanan.');
   }catch(e){
    throw new Error('Pesanan belum dapat dipastikan tersimpan: '+(e.message||'Periksa tabel orders dan izin database. Jika tadi sempat timeout, cek menu Pesanan sebelum mencoba lagi.'));
+  }
+
+  // Sinkronkan biaya kendaraan ke daftar Driver. Ini tidak mengubah total pelanggan atau upah Mitra.
+  const vehicleFeeForDriver=Math.max(0,Math.round(Number(orderPricing?.vehicleFee)||0));
+  if(isMoving&&vehicleFeeForDriver>0){
+   try{
+    const driverSync=await josOrderTimeout(
+     josDb.functions.invoke('sync-moving-driver-order',{body:{order_id:savedOrder.id}}),
+     20000,
+     'Sinkronisasi pesanan Driver'
+    );
+    if(driverSync.error)throw driverSync.error;
+    if(driverSync.data?.success!==true)throw new Error(driverSync.data?.error||'Sinkronisasi Driver belum dikonfirmasi.');
+   }catch(driverSyncError){
+    console.error('Sinkronisasi biaya kendaraan ke Driver gagal untuk '+code+':',driverSyncError);
+   }
   }
 
   // Simpan metadata setiap foto/video ke tabel khusus agar terhubung langsung dengan pesanan.
