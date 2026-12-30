@@ -3457,11 +3457,15 @@ async function josAdminSetOrder(id,status){
   reason=choices[n-1];
   if(n===9){const note=prompt('Tuliskan alasan lainnya:');if(note===null)return;if(!note.trim()){alert('Alasan wajib diisi.');return;}reason='Alasan lainnya: '+note.trim();}
   if(!confirm('Batalkan pesanan dengan alasan berikut?\n'+reason))return;
-  const {error:reasonError}=await josAdminDb.from('orders').update({cancellation_reason:reason}).eq('id',String(id));
-  if(reasonError){alert(reasonError.message);return;}
  }else if(!confirm('Ubah status pesanan menjadi '+status+'?'))return;
- const {error}=await josAdminDb.rpc('jos_admin_set_order_status',{p_order_id:String(id),p_status:status});
- if(error)alert(error.message);else josAdminLoad('orders');
+ if(status==='Dibatalkan'){
+  const {error}=await josAdminDb.rpc('jos_admin_cancel_order_with_reason',{p_order_id:String(id),p_reason:reason});
+  if(error){alert(error.message);return;}
+ }else{
+  const {error}=await josAdminDb.rpc('jos_admin_set_order_status',{p_order_id:String(id),p_status:status});
+  if(error){alert(error.message);return;}
+ }
+ josAdminLoad('orders');
 }
 async function josAdminOfferOrder(id){
  const reason=prompt('Alasan penawaran perubahan:','Layanan yang dipilih tidak sesuai dengan kondisi di lapangan.');
