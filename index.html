@@ -21,6 +21,22 @@
 })();
 </script>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
+<script id="jos-splash-session-guard">
+(function(){
+  try {
+    if (sessionStorage.getItem('jos_launch_splash_seen') === '1') {
+      document.documentElement.classList.add('jos-splash-already-seen');
+    } else {
+      sessionStorage.setItem('jos_launch_splash_seen', '1');
+    }
+  } catch (_) {}
+})();
+</script>
+<style id="jos-splash-session-guard-style">
+  html.jos-splash-already-seen #josLaunchSplash {
+    display: none !important;
+  }
+</style>
 <link rel="icon" type="image/png" href="/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png?v=20261203">
 <link rel="apple-touch-icon" href="/android-branding/splash-768/file_000000005e1882079ca435bd7419837d.png?v=20261203">
 <link rel="manifest" href="manifest.json">
