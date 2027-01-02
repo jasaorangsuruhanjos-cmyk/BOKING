@@ -3791,6 +3791,13 @@ async function josAdminOfferOrder(id){
 }
 async function josAdminSetMitra(id,status){const {error}=await josAdminDb.from('jos_mitra_profiles').update({status_akun:status}).eq('id',id);if(error)alert(error.message);else josAdminLoad('mitra');}
 josDb.auth.onAuthStateChange((event,session)=>{
+  // Segarkan kelayakan promo ketika sesi pelanggan berubah.
+  if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event)){
+    josNewMemberPromoEligible=null;
+    josNewMemberPromoCheckPromise=null;
+    const detail=josEl('serviceDetail')?.value||'';
+    if(detail)updateOrderEstimate(detail);
+  }
   // Callback OAuth menangani sesi dan profil sendiri; hindari refresh paralel
   // yang dapat menjalankan updateUser bersamaan sebelum proses callback selesai.
   setTimeout(()=>{
