@@ -1233,7 +1233,7 @@ function josGetOrderPricing(option, mitraCount){
   const route=josShoppingLastCalc;if(!route)return null;
   const subtotal=50000+route.deliveryFare;
   const admin=Math.round(subtotal*.10),mitraFee=Math.max(0,subtotal-admin);
-  return {subtotal,admin,total:subtotal,breakdown:'Jasa belanja Rp50.000 + ongkos antar '+rupiah(route.deliveryFare)+' ('+route.distanceKm.toFixed(1)+' km)',notes:[],unitQty:1,mitraFee};
+  return {subtotal,admin,total:subtotal,breakdown:'Jasa belanja Rp50.000 + ongkos antar '+rupiah(route.deliveryFare)+' ('+route.distanceKm.toFixed(1)+' km)',notes:[],unitQty:1,mitraFee,grossMitraFee:subtotal};
  }
  const match=String(option).match(/Rp\s*([\d.,]+)/i);
  if(!match)return null;
@@ -1242,7 +1242,7 @@ function josGetOrderPricing(option, mitraCount){
  if(serviceName==='Jasa Antar Jemput'){
   const route=josPickupDeliveryLastCalc;if(!route)return null;
   const admin=Math.round(price*.10),mitraFee=price-admin;
-  return {subtotal:price,admin,total:price,breakdown:rupiah(price)+' untuk rute '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee};
+  return {subtotal:price,admin,total:price,breakdown:rupiah(price)+' untuk rute '+route.distanceKm.toFixed(1)+' km',notes:[],unitQty:1,mitraFee,grossMitraFee:price};
  }
  const qty=Math.max(1,Math.min(10,Number(mitraCount)||1));
  const perMitra=/per\s+mitra/i.test(option),perAcUnit=serviceName==='Jasa Cuci AC';
@@ -1701,7 +1701,18 @@ async function sendOrder(){
   const orderPricing=josGetOrderPricing(detail,mitraCount);
   const subtotal=orderPricing?orderPricing.subtotal:null;
   const adminFee=orderPricing?orderPricing.admin:null;
-  const finalEstimate=orderPricing?orderPricing.total:null;
+  const grossMitraFee=orderPricing?orderPricing.grossMitraFee:null;
+  // Promo 100% biaya admin hanya untuk akun pelanggan terdaftar yang dibuat sejak promo aktif,
+  // dan hanya bila belum pernah memiliki pesanan. Validasi final tetap dilakukan oleh trigger database.
+  const JOS_NEW_MEMBER_PROMO_START='2027-01-02T03:09:41Z';
+  let promoApplied=false,promoDiscount=0;
+  if(orderPricing && !user.is_anonymous && user.created_at && Date.parse(user.created_at)>=Date.parse(JOS_NEW_MEMBER_PROMO_START) && Number(adminFee)>0 && Number(grossMitraFee)>0){
+   try{
+    const previousOrders=await josOrderTimeout(josDb.from('orders').select('id',{count:'exact',head:true}).eq('customer_id',user.id),12000,'Pemeriksaan kelayakan promo akun baru');
+    if(!previousOrders.error && Number(previousOrders.count||0)===0){promoApplied=true;promoDiscount=Number(adminFee)||0;}
+   }catch(promoCheckError){console.warn('Kelayakan promo akun baru belum dapat diperiksa:',promoCheckError.message||promoCheckError);}
+  }
+  const finalEstimate=orderPricing?Math.max(0,orderPricing.total-(promoApplied?promoDiscount:0)):null;
   const datePretty=jobDate?new Date(jobDate+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'-';
   const orderDescription=detail+
    (isMoving?' | Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo:'')+
@@ -1711,7 +1722,7 @@ async function sendOrder(){
    ' | Jam: '+(jobTime||'-')+
    ' | Jumlah mitra: '+mitraCount+
    ' | Catatan: '+(jobNote||'-')+
-   (finalEstimate===null?'':' | Rincian: '+orderPricing.breakdown+' | Harga pelanggan: '+rupiah(subtotal)+' | Potongan JOS 10% dari fee mitra: '+rupiah(adminFee)+' | Fee bersih mitra: '+rupiah(orderPricing.mitraFee)+' | Total pelanggan: '+rupiah(finalEstimate))+
+   (finalEstimate===null?'':' | Rincian: '+orderPricing.breakdown+' | Tarif layanan: '+rupiah(subtotal)+' | Potongan admin normal 10%: '+rupiah(adminFee)+' | Fee bersih mitra: '+rupiah(orderPricing.mitraFee)+(promoApplied?' | PROMO MEMBER BARU: diskon admin 100% '+rupiah(promoDiscount):'')+' | Total pelanggan: '+rupiah(finalEstimate))+
    (customerMedia.length?' | Foto/video area kerja: '+customerMedia.map((m,i)=>(i+1)+'. '+m.name+' ('+m.type+'): '+m.url).join(' | '):'');
   const rec={
    customer_id:user.id,kode_order:code,source_app:'JOS',nama_pelanggan:name,
@@ -1720,6 +1731,10 @@ async function sendOrder(){
    deskripsi:orderDescription,harga_jasa:finalEstimate,
    vehicle_fee:orderPricing?.vehicleFee??0,
    upah_mitra:orderPricing?.mitraFee??null,
+   jos_admin_fee:adminFee??0,
+   jos_gross_mitra_fee:grossMitraFee??0,
+   jos_promo_code:promoApplied?'JOS_MEMBER_BARU_100':null,
+   jos_promo_discount:promoDiscount,
    jumlah_mitra_dibutuhkan:mitraCount,
    required_mitra_count:mitraCount,
    jumlah_mitra_bergabung:0,
