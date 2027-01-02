@@ -1057,6 +1057,58 @@ body.jos-order-open .bottom{display:none!important}
   <button type="button" class="jos-service-info-ok" id="josServiceInfoOk">Tutup</button>
  </div>
 </div>
+<style id="jos-first-visit-promo-style">
+#josFirstVisitPromo{position:fixed;inset:0;z-index:100900;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,18,35,.72);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease;font-family:Arial,Helvetica,sans-serif}
+#josFirstVisitPromo.show{opacity:1;visibility:visible;pointer-events:auto}
+#josFirstVisitPromo .jos-promo-card{position:relative;width:min(430px,100%);max-height:88vh;overflow:auto;padding:25px 20px 21px;border-radius:26px;border:2px solid #ffd36a;background:linear-gradient(155deg,#fff 0%,#fff8e8 55%,#eaf6ff 100%);box-shadow:0 22px 65px rgba(0,0,0,.38);text-align:center;transform:translateY(12px) scale(.97);transition:transform .25s ease}
+#josFirstVisitPromo.show .jos-promo-card{transform:translateY(0) scale(1)}
+#josFirstVisitPromo .jos-promo-close{position:absolute;right:11px;top:10px;width:35px;height:35px;border:0;border-radius:50%;background:#edf2f7;color:#334155;font-size:24px;cursor:pointer}
+#josFirstVisitPromo .jos-promo-gift{font-size:54px;line-height:1.2;margin:4px 0 8px}
+#josFirstVisitPromo .jos-promo-kicker{display:inline-block;padding:6px 12px;border-radius:30px;background:#fff0c2;color:#855400;font-size:11px;font-weight:900;letter-spacing:.7px}
+#josFirstVisitPromo h2{margin:12px 0 8px;color:#07569a;font-size:clamp(23px,6vw,29px);font-weight:900;line-height:1.2}
+#josFirstVisitPromo .jos-promo-discount{margin:12px 0;padding:13px 10px;border-radius:17px;background:linear-gradient(135deg,#087ac1,#07569a);color:#fff;font-size:clamp(20px,5vw,25px);font-weight:900}
+#josFirstVisitPromo p{margin:10px 0;color:#25364a;font-size:14px;line-height:1.55}
+#josFirstVisitPromo .jos-promo-note{padding:11px;border-radius:13px;background:#eef7ff;color:#174b77;font-size:12px}
+#josFirstVisitPromo .jos-promo-cta{width:min(290px,100%);margin-top:12px;padding:13px 18px;border:0;border-radius:30px;background:linear-gradient(135deg,#159be7,#07569a);color:#fff;font-size:16px;font-weight:900;box-shadow:0 4px 0 #064a83;cursor:pointer}
+</style>
+<div id="josFirstVisitPromo" role="dialog" aria-modal="true" aria-labelledby="josFirstVisitPromoTitle" aria-hidden="true">
+ <div class="jos-promo-card">
+  <button type="button" class="jos-promo-close" id="josFirstVisitPromoClose" aria-label="Tutup">×</button>
+  <div class="jos-promo-gift" aria-hidden="true">🎁</div>
+  <span class="jos-promo-kicker">PROMO SPESIAL PELANGGAN BARU</span>
+  <h2 id="josFirstVisitPromoTitle">Selamat Datang di JOS!</h2>
+  <div class="jos-promo-discount">DISKON 100% BIAYA ADMIN</div>
+  <p>Nikmati potongan seluruh biaya admin JOS untuk <strong>1 pesanan pertama</strong>.</p>
+  <p class="jos-promo-note">Khusus akun pelanggan baru yang memenuhi syarat. Mitra tetap menerima pendapatan sesuai tarif. Promo otomatis diperhitungkan pada pesanan yang memenuhi ketentuan.</p>
+  <button type="button" class="jos-promo-cta" id="josFirstVisitPromoOk">Yuk, Pesan Sekarang</button>
+ </div>
+</div>
+<script id="jos-first-visit-promo-script">
+(function(){
+ var KEY='jos_new_member_promo_popup_seen_v1';
+ function closePromo(){
+  var el=document.getElementById('josFirstVisitPromo');
+  if(!el)return;
+  el.classList.remove('show');el.setAttribute('aria-hidden','true');
+  try{localStorage.setItem(KEY,'1')}catch(_){}
+ }
+ function initPromo(){
+  var el=document.getElementById('josFirstVisitPromo');
+  if(!el)return;
+  var seen=false;try{seen=localStorage.getItem(KEY)==='1'}catch(_){}
+  if(seen)return;
+  window.setTimeout(function(){
+   if(document.documentElement.classList.contains('jos-native-app') && document.getElementById('josPortalMitra')?.classList.contains('active'))return;
+   el.classList.add('show');el.setAttribute('aria-hidden','false');
+  },900);
+  document.getElementById('josFirstVisitPromoClose')?.addEventListener('click',closePromo);
+  document.getElementById('josFirstVisitPromoOk')?.addEventListener('click',closePromo);
+  el.addEventListener('click',function(e){if(e.target===el)closePromo()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el.classList.contains('show'))closePromo()});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPromo,{once:true});else initPromo();
+})();
+</script>
 <section class="portal-layer" id="josPortalCustomer"><div class="portal-wrap">
 <div class="portal-top"><h2>👤 Akun JOS Pelanggan</h2></div>
 <div class="portal-card" id="josCustomerAuthBox"><h3 id="josCustomerAuthTitle">Login Pelanggan</h3><p class="portal-note">Bantuan akun JOS: <a href="mailto:admin@jasaorangsuruhan.my.id">admin@jasaorangsuruhan.my.id</a></p><div style="margin:10px 0 14px;padding:12px;border:1px solid #b9def8;border-radius:13px;background:#eff8ff;color:#174b77;font-size:12px;line-height:1.55"><strong style="display:block;font-size:14px;color:#07569a;margin-bottom:4px">🎁 PROMO MEMBER BARU JOS</strong>Daftar akun pelanggan baru dan nikmati <b>diskon 100% biaya admin JOS</b> untuk 1x pesanan pertama. Mitra tetap menerima pendapatan bersih sesuai tarif.</div><form id="josCustomerAuthForm"><div class="hidden" id="josCustomerNameWrap"><label>Nama lengkap</label><input autocomplete="name" id="josCustomerRegName"/></div><label>Email</label><input autocomplete="email" id="josCustomerEmail" required="" type="email"/><label>Password</label><input id="josCustomerPassword" minlength="8" required="" type="password"/><div class="hidden" id="josCustomerWaWrap"><label>Nomor WhatsApp</label><input id="josCustomerWA" placeholder="08xxxxxxxxxx" type="tel"/></div><div class="hidden" id="josCustomerTermsSignup" style="margin:12px 0;padding:12px;border:1px solid #d8e2ec;border-radius:12px;background:#f8fbff"><label class="jos-terms-consent" style="display:flex;gap:9px;align-items:flex-start;font-weight:500;line-height:1.5;text-align:left"><input id="josCustomerTermsCheck" type="checkbox" disabled style="margin-top:4px;flex:0 0 auto"/><span>Saya telah membaca, memahami, dan menyetujui Ketentuan Layanan yang diselenggarakan oleh <b>PT JOS KARYA NUSANTARA</b> dengan nama/brand <b>JOS — Jasa Orang Suruhan</b>. <a href="https://jasaorangsuruhan.my.id/ketentuan-layanan.html" target="_blank" rel="noopener">Baca Ketentuan Layanan Pelanggan</a>.</span></label></div><button type="submit" class="portal-submit" id="josCustomerAuthSubmit">Login Pelanggan</button><button type="button" class="portal-submit" id="josCustomerGoogleLogin" style="margin-top:9px;background:#fff;color:#263238;border:1px solid #d5e0e8;display:flex;align-items:center;justify-content:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.4 37.97 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg><span>Masuk dengan Google</span></button></form><p><a href="#" id="josCustomerToggleAuth">Belum punya akun? Daftar pelanggan</a></p><p style="margin:7px 0 0"><a href="#" id="josCustomerResetPassword" onclick="event.preventDefault();if(typeof josResetPassword==='function'){josResetPassword('customer')}else{const m=document.getElementById('josCustomerAuthMsg');if(m)m.textContent='Fitur pemulihan belum siap. Muat ulang halaman dan coba lagi.'}" style="color:#1456a0;text-decoration:underline;cursor:pointer;touch-action:manipulation">Lupa password?</a></p><div class="portal-msg" id="josCustomerAuthMsg" role="status"></div><div class="auth-recovery-actions"><div id="josCustomerResendCountdown" class="portal-msg" hidden></div><button type="button" id="josCustomerResendVerify" class="portal-submit" style="margin-top:8px" hidden disabled>Kirim ulang email verifikasi</button></div></div>
