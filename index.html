@@ -3863,6 +3863,30 @@ document.getElementById('overlay')?.addEventListener('click',function(event){
   if(event.target===this)closeSheet();
 });
 </script>
+<script id="jos-bottom-portal-navigation-guard">
+/* Pastikan tombol Pesanan/Akun membuka portal, bukan hanya mengganti label header. */
+document.addEventListener('click',function(event){
+ const button=event.target.closest('.bottom .nav[data-nav="Pesanan"],.bottom .nav[data-nav="Akun"]');
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ const destination=button.dataset.nav==='Pesanan'?'orders':'customer';
+ try{
+  if(typeof openJosPortal==='function')openJosPortal(destination);
+  else{
+   document.querySelectorAll('.portal-layer').forEach(layer=>layer.classList.remove('open'));
+   const target=document.getElementById(destination==='orders'?'josPortalOrders':'josPortalCustomer');
+   if(target)target.classList.add('open');
+   document.querySelectorAll('.bottom .nav').forEach(nav=>nav.classList.toggle('active',nav===button));
+   if(typeof setJosPageStatus==='function')setJosPageStatus(destination==='orders'?'Pesanan':'Akun');
+  }
+ }catch(error){
+  console.error('Navigasi portal JOS gagal:',error);
+  const target=document.getElementById(destination==='orders'?'josPortalOrders':'josPortalCustomer');
+  if(target)target.classList.add('open');
+ }
+},true);
+</script>
 <!-- JOS PWA: daftarkan service worker agar aplikasi dapat dipasang di Android -->
 <script id="jos-pwa-fresh-version-20261229">
 (function () {
