@@ -1752,6 +1752,13 @@ async function sendOrder(){
    throw new Error('Pesanan belum dapat dipastikan tersimpan: '+(e.message||'Periksa tabel orders dan izin database. Jika tadi sempat timeout, cek menu Pesanan sebelum mencoba lagi.'));
   }
 
+  // Baca kembali hasil final dari database agar pesan promo mengikuti keputusan trigger produksi.
+  let actualPromoDiscount=0,actualOrderTotal=finalEstimate;
+  try{
+   const savedPricing=await josOrderTimeout(josDb.from('orders').select('harga_jasa,jos_promo_discount,jos_promo_code').eq('id',savedOrder.id).single(),10000,'Verifikasi total dan promo pesanan');
+   if(!savedPricing.error&&savedPricing.data){actualPromoDiscount=Number(savedPricing.data.jos_promo_discount)||0;actualOrderTotal=Number(savedPricing.data.harga_jasa)||0;}
+  }catch(savedPricingError){console.warn('Verifikasi nilai promo pesanan belum berhasil:',savedPricingError.message||savedPricingError);}
+
   // Sinkronkan biaya kendaraan ke daftar Driver. Ini tidak mengubah total pelanggan atau upah Mitra.
   const vehicleFeeForDriver=Math.max(0,Math.round(Number(orderPricing?.vehicleFee)||0));
   if(isMoving&&vehicleFeeForDriver>0){
@@ -1796,8 +1803,8 @@ async function sendOrder(){
   // Pesanan sudah tersimpan. Notifikasi WhatsApp dijalankan terpisah agar kegagalan WA tidak menggantungkan booking.
   closeSheet();
   openJosPortal('orders');
-  if(typeof josOrdersPortalMessage!=='undefined')josOrdersPortalMessage.textContent='Pesanan '+code+' berhasil tersimpan. Mengirim pemberitahuan WhatsApp admin...';
-  toast('Pesanan berhasil disimpan.');
+  if(typeof josOrdersPortalMessage!=='undefined')josOrdersPortalMessage.textContent='Pesanan '+code+' berhasil tersimpan.'+(actualPromoDiscount>0?' Promo akun baru aktif: hemat '+rupiah(actualPromoDiscount)+'. Total pembayaran '+rupiah(actualOrderTotal)+'.':'')+' Mengirim pemberitahuan WhatsApp admin...';
+  toast(actualPromoDiscount>0?'Promo member baru aktif! Hemat '+rupiah(actualPromoDiscount)+'. Total bayar '+rupiah(actualOrderTotal)+'.':'Pesanan berhasil disimpan.');
   resetButton();
 
   let adminNoticeSent=false,notifyError='';
