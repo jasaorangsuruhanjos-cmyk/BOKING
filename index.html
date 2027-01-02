@@ -1118,6 +1118,7 @@ body.jos-order-open .bottom{display:none!important}
 <label class="field" for="jobNote">Catatan / note (opsional)</label>
 <textarea id="jobNote" rows="3" placeholder="Tulis catatan atau kebutuhan khusus pekerjaan"></textarea>
 <div class="selected-choice" id="selectedChoiceSummary">Belum ada pilihan yang dipilih.</div><input type="hidden" id="serviceDetail"/><div class="price-estimate" id="priceEstimate">Estimasi harga akhir: menunggu pilihan layanan</div>
+<div id="josVoucherCheckout" style="margin:12px 0;padding:13px;border:1px solid #cfe2f1;border-radius:13px;background:#f7fbff"><label class="field" for="josVoucherCode">🎟️ Kode voucher (opsional)</label><div style="display:flex;gap:8px"><input id="josVoucherCode" autocomplete="off" placeholder="Masukkan kode voucher" style="flex:1;min-width:0;text-transform:uppercase"/><button type="button" id="josApplyVoucherBtn" onclick="josApplyVoucherCheckout()" style="border:0;border-radius:9px;padding:0 14px;background:#0876c9;color:#fff;font-weight:700">Pakai</button></div><small id="josVoucherFeedback" aria-live="polite" style="display:block;margin-top:7px;color:#536b7e">Diskon voucher mengurangi tagihan pelanggan. Pendapatan Mitra tetap.</small></div>
 <button type="button" class="primary" onclick="sendOrder()">KIRIM PESANAN</button>
 </div>
 </div>
@@ -1483,7 +1484,7 @@ function updateOrderEstimate(option){
  if(!option){estimate.textContent='Estimasi harga akhir: menunggu pilihan layanan';return;}
  const pricing=josGetOrderPricing(option,document.getElementById('mitraCount')?.value||1);
  if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;} const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
- estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+extra+'</small><div class="jos-new-member-promo-note" style="margin-top:8px;padding:9px 11px;border:1px solid #b9e5c8;border-radius:10px;background:#f0fff5;color:#176534;font-size:12px;line-height:1.45"><strong>🎁 Promo member baru JOS</strong><br>Diskon 100% biaya admin untuk 1 pesanan pertama bagi akun pelanggan baru yang memenuhi syarat. Potongan akan ditampilkan pada rincian pembayaran sebelum pesanan dikirim.</div>';
+ const voucherDiscount=josAppliedVoucher?Math.min(Number(josAppliedVoucher.discount)||0,Math.max(0,pricing.admin)):0; const customerTotal=Math.max(0,pricing.total-voucherDiscount); estimate.innerHTML='Estimasi harga akhir: '+rupiah(customerTotal)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+(voucherDiscount?' | Diskon voucher: -'+rupiah(voucherDiscount):'')+extra+'</small><div class="jos-new-member-promo-note" style="margin-top:8px;padding:9px 11px;border:1px solid #b9e5c8;border-radius:10px;background:#f0fff5;color:#176534;font-size:12px;line-height:1.45"><strong>🎁 Promo member baru JOS</strong><br>Diskon 100% biaya admin untuk 1 pesanan pertama bagi akun pelanggan baru yang memenuhi syarat. Potongan akan ditampilkan pada rincian pembayaran sebelum pesanan dikirim.</div>';
 }
 document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
 document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');});
@@ -1854,7 +1855,14 @@ async function sendOrder(){
     if(!previousOrders.error && Number(previousOrders.count||0)===0){promoApplied=true;promoDiscount=Number(adminFee)||0;}
    }catch(promoCheckError){console.warn('Kelayakan promo akun baru belum dapat diperiksa:',promoCheckError.message||promoCheckError);}
   }
-  const finalEstimate=orderPricing?Math.max(0,orderPricing.total-(promoApplied?promoDiscount:0)):null;
+  let finalEstimate=orderPricing?Math.max(0,orderPricing.total-(promoApplied?promoDiscount:0)):null;
+  let voucherCode=null,voucherDiscount=0;
+  if(orderPricing && josAppliedVoucher){
+   try{const voucherCheck=await josOrderTimeout(josDb.rpc('jos_preview_voucher',{p_code:josAppliedVoucher.code,p_order_amount:finalEstimate,p_admin_fee:adminFee,p_member_discount:promoApplied?promoDiscount:0}),12000,'Validasi voucher');if(voucherCheck.error)throw voucherCheck.error;
+    if(voucherCheck.data?.valid){voucherCode=voucherCheck.data.code;voucherDiscount=Number(voucherCheck.data.discount)||0;finalEstimate=Math.max(0,finalEstimate-voucherDiscount);}
+    else{josAppliedVoucher=null;const feedback=document.getElementById('josVoucherFeedback');if(feedback)feedback.textContent=voucherCheck.data?.message||'Voucher tidak lagi berlaku.';}
+   }catch(voucherError){josAppliedVoucher=null;const feedback=document.getElementById('josVoucherFeedback');if(feedback)feedback.textContent='Voucher tidak dapat diverifikasi. Pesanan tetap menggunakan harga normal.';console.warn('Validasi voucher gagal:',voucherError);}
+  }
   const datePretty=jobDate?new Date(jobDate+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'-';
   const orderDescription=detail+
    (isMoving?' | Alamat awal: '+movingFrom+' | Alamat tujuan pindah: '+movingTo:'')+
@@ -1864,7 +1872,7 @@ async function sendOrder(){
    ' | Jam: '+(jobTime||'-')+
    ' | Jumlah mitra: '+mitraCount+
    ' | Catatan: '+(jobNote||'-')+
-   (finalEstimate===null?'':' | Rincian: '+orderPricing.breakdown+' | Tarif layanan: '+rupiah(subtotal)+' | Potongan admin normal 10%: '+rupiah(adminFee)+' | Fee bersih mitra: '+rupiah(orderPricing.mitraFee)+(promoApplied?' | PROMO MEMBER BARU: diskon admin 100% '+rupiah(promoDiscount):'')+' | Total pelanggan: '+rupiah(finalEstimate))+
+   (finalEstimate===null?'':' | Rincian: '+orderPricing.breakdown+' | Tarif layanan: '+rupiah(subtotal)+' | Potongan admin normal 10%: '+rupiah(adminFee)+' | Fee bersih mitra: '+rupiah(orderPricing.mitraFee)+(promoApplied?' | PROMO MEMBER BARU: diskon admin 100% '+rupiah(promoDiscount):'')+(voucherCode?' | VOUCHER '+voucherCode+': diskon '+rupiah(voucherDiscount):'')+' | Total pelanggan: '+rupiah(finalEstimate))+
    (customerMedia.length?' | Foto/video area kerja: '+customerMedia.map((m,i)=>(i+1)+'. '+m.name+' ('+m.type+'): '+m.url).join(' | '):'');
   const rec={
    customer_id:user.id,kode_order:code,source_app:'JOS',nama_pelanggan:name,
@@ -1877,6 +1885,8 @@ async function sendOrder(){
    jos_gross_mitra_fee:grossMitraFee??0,
    jos_promo_code:promoApplied?'JOS_MEMBER_BARU_100':null,
    jos_promo_discount:promoDiscount,
+   jos_voucher_code:voucherCode,
+   jos_voucher_discount:voucherDiscount,
    jumlah_mitra_dibutuhkan:mitraCount,
    required_mitra_count:mitraCount,
    jumlah_mitra_bergabung:0,
@@ -1895,10 +1905,10 @@ async function sendOrder(){
   }
 
   // Baca kembali hasil final dari database agar pesan promo mengikuti keputusan trigger produksi.
-  let actualPromoDiscount=0,actualOrderTotal=finalEstimate;
+  let actualPromoDiscount=0,actualVoucherDiscount=0,actualOrderTotal=finalEstimate;
   try{
-   const savedPricing=await josOrderTimeout(josDb.from('orders').select('harga_jasa,jos_promo_discount,jos_promo_code').eq('id',savedOrder.id).single(),10000,'Verifikasi total dan promo pesanan');
-   if(!savedPricing.error&&savedPricing.data){actualPromoDiscount=Number(savedPricing.data.jos_promo_discount)||0;actualOrderTotal=Number(savedPricing.data.harga_jasa)||0;}
+   const savedPricing=await josOrderTimeout(josDb.from('orders').select('harga_jasa,jos_promo_discount,jos_promo_code,jos_voucher_discount,jos_voucher_code').eq('id',savedOrder.id).single(),10000,'Verifikasi total dan promo pesanan');
+   if(!savedPricing.error&&savedPricing.data){actualPromoDiscount=Number(savedPricing.data.jos_promo_discount)||0;actualVoucherDiscount=Number(savedPricing.data.jos_voucher_discount)||0;actualOrderTotal=Number(savedPricing.data.harga_jasa)||0;}
   }catch(savedPricingError){console.warn('Verifikasi nilai promo pesanan belum berhasil:',savedPricingError.message||savedPricingError);}
 
   // Sinkronkan biaya kendaraan ke daftar Driver. Ini tidak mengubah total pelanggan atau upah Mitra.
@@ -2145,6 +2155,21 @@ function josTogglePromoDetails(button){
   card.classList.toggle('is-expanded',opening);
 }
 
+let josAppliedVoucher=null;
+function josFormatVoucherDiscount(v){return 'Rp'+Math.round(Number(v)||0).toLocaleString('id-ID');}
+async function josApplyVoucherCheckout(){
+ const input=document.getElementById('josVoucherCode'),feedback=document.getElementById('josVoucherFeedback'),btn=document.getElementById('josApplyVoucherBtn');
+ const code=(input?.value||'').trim().toUpperCase(),detail=document.getElementById('serviceDetail')?.value||'',pricing=josGetOrderPricing(detail,document.getElementById('mitraCount')?.value||1);
+ if(!code){josAppliedVoucher=null;if(feedback)feedback.textContent='Masukkan kode voucher terlebih dahulu.';updateOrderEstimate(detail);return;}
+ if(!pricing){if(feedback)feedback.textContent='Pilih paket layanan dan tunggu estimasi harga muncul terlebih dahulu.';return;}
+ if(btn){btn.disabled=true;btn.textContent='Memeriksa...';}
+ try{const userResult=await josDb.auth.getUser(),user=userResult.data?.user;if(userResult.error||!user||user.is_anonymous)throw new Error('Login akun pelanggan diperlukan untuk menggunakan voucher.');
+  const preview=await josDb.rpc('jos_preview_voucher',{p_code:code,p_order_amount:pricing.total,p_admin_fee:pricing.admin,p_member_discount:0});if(preview.error)throw preview.error;
+  const result=preview.data||{};if(!result.valid)throw new Error(result.message||'Voucher tidak dapat digunakan.');
+  josAppliedVoucher={code:result.code,discount:Number(result.discount)||0};if(feedback)feedback.textContent='✓ '+result.message+' Hemat '+josFormatVoucherDiscount(josAppliedVoucher.discount)+'. Pendapatan Mitra tetap.';updateOrderEstimate(detail);
+ }catch(e){josAppliedVoucher=null;if(feedback)feedback.textContent=e.message||'Voucher gagal diperiksa.';updateOrderEstimate(detail);}
+ finally{if(btn){btn.disabled=false;btn.textContent='Pakai';}}
+}
 function josShowPromoTab(tab){
   const content=document.getElementById('josPromoContent');
   if(!content)return;
