@@ -1341,7 +1341,7 @@ function updateOrderEstimate(option){
  if(!option){estimate.textContent='Estimasi harga akhir: menunggu pilihan layanan';return;}
  const pricing=josGetOrderPricing(option,document.getElementById('mitraCount')?.value||1);
  if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;} const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
- estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+extra+'</small>';
+ estimate.innerHTML='Estimasi harga akhir: '+rupiah(pricing.total)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+extra+'</small><div class="jos-new-member-promo-note" style="margin-top:8px;padding:9px 11px;border:1px solid #b9e5c8;border-radius:10px;background:#f0fff5;color:#176534;font-size:12px;line-height:1.45"><strong>🎁 Promo member baru JOS</strong><br>Diskon 100% biaya admin untuk 1 pesanan pertama bagi akun pelanggan baru yang memenuhi syarat. Potongan akan ditampilkan pada rincian pembayaran sebelum pesanan dikirim.</div>';
 }
 document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
 document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');});
