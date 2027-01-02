@@ -2559,7 +2559,7 @@ async function josHandleNativeGoogleCallback(rawUrl){
   if(error)throw error;
   const user=data?.session?.user;
   if(!user)throw Error('Sesi Google belum berhasil disimpan.');
-  const resolved=await josResolveGoogleCustomer(user);
+  let resolved=await josResolveGoogleCustomer(user);
   if(!resolved)throw Error('Akun Google ini bukan akun pelanggan JOS.');
   resolved=await josEnsureCustomerTerms(resolved);
   try{await window.Capacitor?.Plugins?.Browser?.close();}catch(_){}
@@ -2883,7 +2883,7 @@ async function josLoadAffiliateStatus(user){ const area=josEl('josAffiliateEntry
   josMsg('josAffiliateApplyMsg','Belum dapat memeriksa status Affiliate: '+err.message,true);
  }
 }
-function josShowAffiliateApplication(){
+async function josShowAffiliateApplication(){
  const form=josEl('josAffiliateApplyForm');
  form.classList.remove('hidden');
  josEl('josAffiliateStartBtn').classList.add('hidden');
@@ -3209,7 +3209,7 @@ async function josRefreshPortalSession(which){
         return;
       }
       if(user.user_metadata?.account_type!=='customer'){
-        const resolved=await josResolveGoogleCustomer(user);
+        let resolved=await josResolveGoogleCustomer(user);
         if(resolved)user=resolved;
       }
       if(user.user_metadata?.account_type!=='customer'){
@@ -3648,7 +3648,7 @@ async function josAdminToggleVoucherPanel(force){
  panel.classList.toggle('hidden',!opening);
  if(opening)panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function josAdminLoad(kind){
+async function josAdminLoad(kind){
   const box=josEl('josAdminData');box.textContent='Memuat data...';
   try{
     if(kind==='orders'){
