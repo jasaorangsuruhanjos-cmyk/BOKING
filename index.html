@@ -1479,12 +1479,37 @@ document.getElementById('movingVehicle')?.addEventListener('change',()=>{
  updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');
 });
 
+let josNewMemberPromoEligible=null;
+let josNewMemberPromoCheckPromise=null;
+async function josCheckNewMemberPromoEligibility(){
+ if(josNewMemberPromoCheckPromise)return josNewMemberPromoCheckPromise;
+ josNewMemberPromoCheckPromise=(async()=>{
+  try{
+   const result=await josDb.auth.getUser(),user=result.data?.user;
+   if(result.error||!user||user.is_anonymous||!user.email||user.user_metadata?.account_type!=='customer')return false;
+   const promoStart=Date.parse('2027-01-02T03:09:41Z');
+   if(!user.created_at||Date.parse(user.created_at)<promoStart)return false;
+   const orders=await josOrderTimeout(josDb.from('orders').select('id',{count:'exact',head:true}).eq('customer_id',user.id),12000,'Pemeriksaan promo akun baru');
+   if(orders.error)return false;
+   return Number(orders.count||0)===0;
+  }catch(error){console.warn('Pemeriksaan promo member baru:',error);return false;}
+ })();
+ josNewMemberPromoEligible=await josNewMemberPromoCheckPromise;
+ return josNewMemberPromoEligible;
+}
 function updateOrderEstimate(option){
  const estimate=document.getElementById('priceEstimate');
  if(!option){estimate.textContent='Estimasi harga akhir: menunggu pilihan layanan';return;}
  const pricing=josGetOrderPricing(option,document.getElementById('mitraCount')?.value||1);
- if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;} const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
- const voucherDiscount=josAppliedVoucher?Math.min(Number(josAppliedVoucher.discount)||0,Math.max(0,pricing.admin)):0; const customerTotal=Math.max(0,pricing.total-voucherDiscount); estimate.innerHTML='Estimasi harga akhir: '+rupiah(customerTotal)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+(voucherDiscount?' | Diskon voucher: -'+rupiah(voucherDiscount):'')+extra+'</small><div class="jos-new-member-promo-note" style="margin-top:8px;padding:9px 11px;border:1px solid #b9e5c8;border-radius:10px;background:#f0fff5;color:#176534;font-size:12px;line-height:1.45"><strong>🎁 Promo member baru JOS</strong><br>Diskon 100% biaya admin untuk 1 pesanan pertama bagi akun pelanggan baru yang memenuhi syarat. Potongan akan ditampilkan pada rincian pembayaran sebelum pesanan dikirim.</div>';
+ if(!pricing){estimate.innerHTML='Estimasi harga akhir: belum dapat dihitung<small>Pilihan ini belum memiliki tarif tetap. Admin perlu menetapkan harga sebelum pekerjaan dimulai.</small>';return;}
+ if(josNewMemberPromoEligible===null&&!josNewMemberPromoCheckPromise){
+  josCheckNewMemberPromoEligibility().then(()=>updateOrderEstimate(document.getElementById('serviceDetail')?.value||option));
+ }
+ const extra=pricing.notes.length?' '+pricing.notes.join(' '):'';
+ const memberDiscount=josNewMemberPromoEligible?Math.max(0,Number(pricing.admin)||0):0;
+ const voucherDiscount=josAppliedVoucher?Math.min(Number(josAppliedVoucher.discount)||0,Math.max(0,Number(pricing.admin)-memberDiscount)):0;
+ const customerTotal=Math.max(0,pricing.total-memberDiscount-voucherDiscount);
+ estimate.innerHTML='Estimasi harga akhir: '+rupiah(customerTotal)+'<small>Harga layanan: '+rupiah(pricing.subtotal)+' ('+pricing.breakdown+'). Harga pelanggan sudah final, tanpa tambahan biaya admin.'+(memberDiscount?' | Promo member baru: -'+rupiah(memberDiscount):'')+(voucherDiscount?' | Diskon voucher: -'+rupiah(voucherDiscount):'')+extra+'</small>'+(memberDiscount?'<div class="jos-new-member-promo-note" style="margin-top:8px;padding:9px 11px;border:1px solid #b9e5c8;border-radius:10px;background:#f0fff5;color:#176534;font-size:12px;line-height:1.45"><strong>🎁 Promo member baru JOS diterapkan</strong><br>Diskon biaya admin 100% untuk pesanan pertama. Kamu hemat '+rupiah(memberDiscount)+'.</div>':'');
 }
 document.getElementById('mitraCount')?.addEventListener('change',()=>{const detail=document.getElementById('serviceDetail')?.value||'';josApplyPaintingMitraRule(detail);josApplyCategoryMitraRule(detail);updateOrderEstimate(detail);});
 document.getElementById('movingVehicle')?.addEventListener('change',()=>{josUpdateMovingVehicleFareDisplay();updateOrderEstimate(document.getElementById('serviceDetail')?.value||'');});
